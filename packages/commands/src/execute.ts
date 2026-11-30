@@ -338,6 +338,26 @@ function applyOne(project: Project, cmd: Command): string[] {
     case 'import_file':
     case 'export_file':
       return created;
+    case 'import_audio': {
+      const clipId = cmd.payload.clipId ?? createId('clp');
+      const clip: AudioClip = {
+        id: clipId,
+        name: cmd.payload.name,
+        kind: 'audio',
+        trackId: cmd.payload.trackId,
+        startBeat: cmd.payload.startBeat,
+        lengthBeats: cmd.payload.lengthBeats,
+        sourcePath: cmd.payload.sourcePath,
+        offsetSamples: cmd.payload.offsetSamples,
+        lengthSamples: cmd.payload.lengthSamples,
+        gain: cmd.payload.gain ?? 1,
+        waveformPeaks: cmd.payload.waveformPeaks,
+        originalFileName: cmd.payload.originalFileName,
+      };
+      addClip(project, clip);
+      created.push(clipId);
+      return created;
+    }
     default: {
       const _exhaustive: never = cmd;
       throw new Error(`Unknown command: ${(_exhaustive as Command).type}`);

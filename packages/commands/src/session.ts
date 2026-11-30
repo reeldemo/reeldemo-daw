@@ -12,7 +12,11 @@ import {
   cloneProject,
   uint8ArrayToBase64,
 } from '@reeldemo/core';
-import { getInteropRegistry, type ImportReport } from '@reeldemo/interop-core';
+import {
+  formatImportReportSummary,
+  getInteropRegistry,
+  type ImportReport,
+} from '@reeldemo/interop-core';
 import {
   defaultDawprojectFilename,
   exportDawproject,
@@ -42,16 +46,27 @@ import {
   getProject,
   redo,
   rejectPendingAiDiff,
+  setPendingAudioImport,
+  takePendingImportMedia,
   undo,
   type CommandBusState,
+  type PendingImportMedia,
 } from './bus.js';
+import {
+  stageAudioImportPreview,
+  type StageAudioImportOptions,
+} from './audio-import.js';
 import type { GenerateSketchOptions, SketchContext } from '@reeldemo/ai-provider';
 
 import { startAiGeneration, type AiGenerationOptions } from './ai-generation.js';
 import { getAiProviderInfo } from './ai-provider-info.js';
 import { startAiSketchJob as enqueueAiSketchJob, type AiSketchJobRequest } from './ai-provider-jobs.js';
 import type { JobRecord } from './jobs.js';
-import { exportProjectToInteropFile, stageImportFromBytes } from './interop.js';
+import {
+  exportProjectToInteropFile,
+  stageImportFromBytes,
+  stageImportFromBytesAsync,
+} from './interop.js';
 import { stubAiCommandBatch } from './stub-ai-generator.js';
 
 export interface DawSessionOptions {
@@ -137,6 +152,32 @@ export class DawSession {
 
   acceptAiDiff(): Project | null {
     return acceptPendingAiDiff(this.state);
+  }
+
+  takePendingImportMedia(): PendingImportMedia | null {
+    return takePendingImportMedia(this.state);
+  }
+
+  async previewAudioImport(
+    options: StageAudioImportOptions,
+  ): Promise<{ report: ImportReport; pendingAiDiff: AiDiff; mediaRelativePath: string }> {
+    const result = await stageAudioImportPreview(this.getProject(), options);
+    setPendingAudioImport(this.state, result.diff, {
+      relativePath: result.mediaRelativePath,
+      bytes: result.pcm24Wav,
+    });
+    this.state.activity.push(
+      createActivityEntry(
+        { kind: 'agent', id: 'interop-audio', displayName: 'Audio import' },
+        'import_audio',
+        `staged audio import (${formatImportReportSummary(result.report)})`,
+      ),
+    );
+    return {
+      report: result.report,
+      pendingAiDiff: result.diff,
+      mediaRelativePath: result.mediaRelativePath,
+    };
   }
 
   rejectAiDiff(): Project | null {
@@ -444,8 +485,17 @@ export class DawSession {
     await this.renderEngine.disconnect();
   }
 
-  importFileFromBytes(fileName: string, data: Uint8Array, actor: Command['actor']): AiDiff | null {
-    const { pendingAiDiff } = stageImportFromBytes(this.state, fileName, data, actor);
+  async importFileFromBytes(
+    fileName: string,
+    data: Uint8Array,
+    actor: Command['actor'],
+  ): Promise<AiDiff | null> {
+    const { pendingAiDiff } = await stageImportFromBytesAsync(
+      this.state,
+      fileName,
+      data,
+      actor,
+    );
     return pendingAiDiff;
   }
 

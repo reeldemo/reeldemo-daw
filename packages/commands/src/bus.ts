@@ -25,10 +25,16 @@ import { executeBatch } from './execute.js';
 import { dispatchImportFileCommand } from './interop.js';
 import { JobStore } from './jobs.js';
 
+export interface PendingImportMedia {
+  relativePath: string;
+  bytes: Uint8Array;
+}
+
 export interface CommandBusState {
   config: BusConfig;
   history: ReturnType<typeof createHistory>;
   pendingAiDiff: AiDiff | null;
+  pendingImportMedia: PendingImportMedia | null;
   activity: ActivityEntry[];
   jobs: JobStore;
 }
@@ -42,6 +48,7 @@ export function createCommandBus(
     config,
     history: createHistory(project),
     pendingAiDiff: null,
+    pendingImportMedia: null,
     activity: [],
     jobs: new JobStore(),
   };
@@ -135,6 +142,8 @@ function summarizeCommand(cmd: Command): string {
       return 'stop all session clips';
     case 'record_session_to_arrangement':
       return 'record session to arrangement';
+    case 'import_audio':
+      return `import audio clip "${cmd.payload.name}"`;
     default: {
       const _exhaustive: never = cmd;
       return String((_exhaustive as Command).type);
@@ -171,12 +180,16 @@ export function dispatchBatch(state: CommandBusState, commands: Command[]): Disp
     return dispatchImportFileCommand(state, importCmd);
   }
   const base = getProject(state);
-  const isAiActor = commands.some((c) => c.actor.kind === 'ai' || c.actor.kind === 'agent');
+  const isImportPreview = commands.some((c) => c.type === 'import_audio');
+  const isAiActor =
+    isImportPreview ||
+    commands.some((c) => c.actor.kind === 'ai' || c.actor.kind === 'agent');
 
   if (isAiActor && state.config.aiApplyMode === 'ai-diff') {
     const staged = cloneProject(base);
     executeBatch(staged, commands);
-    const diff = computeAiDiff(base, staged, 'AI generation');
+    const label = isImportPreview ? 'Audio import' : 'AI generation';
+    const diff = computeAiDiff(base, staged, label);
     state.pendingAiDiff = diff;
     for (const cmd of commands) {
       state.activity.push(
@@ -206,6 +219,21 @@ function collectAddedClipIds(diff: AiDiff, indices?: number[]): string[] {
     .map((item) => (item as { clipId: string }).clipId);
 }
 
+export function setPendingAudioImport(
+  state: CommandBusState,
+  diff: AiDiff,
+  media: PendingImportMedia | null,
+): void {
+  state.pendingAiDiff = diff;
+  state.pendingImportMedia = media;
+}
+
+export function takePendingImportMedia(state: CommandBusState): PendingImportMedia | null {
+  const media = state.pendingImportMedia;
+  state.pendingImportMedia = null;
+  return media;
+}
+
 export function acceptPendingAiDiff(state: CommandBusState): Project | null {
   const diff = state.pendingAiDiff;
   if (!diff) return null;
@@ -213,6 +241,7 @@ export function acceptPendingAiDiff(state: CommandBusState): Project | null {
   assignClipsToFirstFreeScene(next, collectAddedClipIds(diff));
   historyPush(state.history, next);
   state.pendingAiDiff = null;
+  state.pendingImportMedia = null;
   state.activity.push(
     createActivityEntry(
       { kind: 'user', id: 'user', displayName: 'You' },
@@ -271,6 +300,7 @@ export function rejectPendingAiDiff(state: CommandBusState): Project | null {
   if (!diff) return null;
   rejectAiDiff(diff);
   state.pendingAiDiff = null;
+  state.pendingImportMedia = null;
   state.activity.push(
     createActivityEntry(
       { kind: 'user', id: 'user', displayName: 'You' },
@@ -334,4 +364,5 @@ export const COMMAND_NAMES: CommandName[] = [
   'export_dawproject',
   'export_stems',
   'export_mixdown',
+  'import_audio',
 ];

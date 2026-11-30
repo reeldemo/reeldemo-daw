@@ -12,7 +12,7 @@ export interface SymbolicNote {
   velocity: number;
 }
 
-export type TrackKind = 'drums' | 'bass' | 'synth';
+export type TrackKind = 'drums' | 'bass' | 'synth' | 'audio';
 
 export interface PostProcessOptions {
   key: string;
@@ -25,6 +25,7 @@ const RANGE_BY_KIND: Record<TrackKind, { min: number; max: number }> = {
   drums: { min: 35, max: 51 },
   bass: { min: 28, max: 55 },
   synth: { min: 48, max: 84 },
+  audio: { min: 0, max: 127 },
 };
 
 function quantizeBeat(value: number, grid: number): number {

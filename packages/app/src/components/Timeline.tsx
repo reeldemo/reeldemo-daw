@@ -10,6 +10,7 @@ import {
 import { useCallback, useState } from 'react';
 
 import { USER_ACTOR } from '../lib/userActor.js';
+import { ClipWaveform } from './ClipWaveform.js';
 
 const PX_PER_BEAT = 18;
 const LANE = 52;
@@ -173,6 +174,9 @@ export function Timeline({
                     >
                       {marker ? (
                         <span className={`diff-marker diff-marker--${marker}`}>{marker}</span>
+                      ) : null}
+                      {isAudioClip(clip) && clip.waveformPeaks?.length ? (
+                        <ClipWaveform peaks={clip.waveformPeaks} />
                       ) : null}
                       <span className="timeline__clip-label">
                         {isAudioClip(clip) ? '♪ ' : ''}

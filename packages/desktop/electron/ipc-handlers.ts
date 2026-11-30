@@ -2,17 +2,17 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { basename } from 'node:path';
 
-import { formatImportReportSummary } from '@reeldemo/interop-core';
-import { base64ToUint8Array } from '@reeldemo/core';
-
-import type { AudioFileResolver } from '@reeldemo/interop-dawproject';
-
 import { renderResultToPcmPayload } from '@reeldemo/audio';
 import type { Command } from '@reeldemo/commands';
 import { DawSession } from '@reeldemo/commands';
+import { base64ToUint8Array } from '@reeldemo/core';
+import type { AudioFileResolver } from '@reeldemo/interop-dawproject';
+import { formatImportReportSummary } from '@reeldemo/interop-core';
 import type { RenderPlaybackBufferOptions } from '@reeldemo/ipc';
 import { IPC_CHANNELS } from '@reeldemo/ipc';
 import { dialog, ipcMain } from 'electron';
+
+import { writeProjectMediaFile } from './project-media.js';
 
 const AI_ACTOR = {
   kind: 'ai' as const,
@@ -63,7 +63,13 @@ export function registerIpcHandlers(session: DawSession): void {
   ipcMain.handle(IPC_CHANNELS.undo, () => session.undo());
   ipcMain.handle(IPC_CHANNELS.redo, () => session.redo());
   ipcMain.handle(IPC_CHANNELS.getPendingAiDiff, () => session.getPendingAiDiff());
-  ipcMain.handle(IPC_CHANNELS.acceptAiDiff, () => session.acceptAiDiff());
+  ipcMain.handle(IPC_CHANNELS.acceptAiDiff, async () => {
+    const media = session.takePendingImportMedia();
+    if (media) {
+      await writeProjectMediaFile(media.relativePath, media.bytes);
+    }
+    return session.acceptAiDiff();
+  });
   ipcMain.handle(IPC_CHANNELS.applyAiDiffItems, (_e, indices: number[]) =>
     session.applyAiDiffItems(indices),
   );
@@ -238,7 +244,10 @@ export function registerIpcHandlers(session: DawSession): void {
     const result = await dialog.showOpenDialog({
       properties: ['openFile'],
       filters: [
-        { name: 'Import', extensions: ['reelinterop', 'interop', 'mid', 'midi', 'wav', 'json'] },
+        {
+          name: 'Import',
+          extensions: ['reelinterop', 'interop', 'mid', 'midi', 'wav', 'aiff', 'aif', 'aifc', 'flac', 'json'],
+        },
       ],
     });
     if (result.canceled || !result.filePaths[0]) {
@@ -247,15 +256,15 @@ export function registerIpcHandlers(session: DawSession): void {
     const filePath = result.filePaths[0];
     const fileName = filePath.split(/[/\\]/).pop() ?? 'import';
     const data = await readFile(filePath);
-    session.importFileFromBytes(fileName, new Uint8Array(data), USER_ACTOR);
+    await session.importFileFromBytes(fileName, new Uint8Array(data), USER_ACTOR);
     return interopImportResponse(session, fileName);
   });
 
   ipcMain.handle(
     IPC_CHANNELS.interopImportBytes,
-    (_e, payload: { fileName: string; dataBase64: string }) => {
+    async (_e, payload: { fileName: string; dataBase64: string }) => {
       const data = base64ToUint8Array(payload.dataBase64);
-      session.importFileFromBytes(payload.fileName, data, USER_ACTOR);
+      await session.importFileFromBytes(payload.fileName, data, USER_ACTOR);
       return interopImportResponse(session, payload.fileName);
     },
   );
@@ -263,7 +272,7 @@ export function registerIpcHandlers(session: DawSession): void {
   ipcMain.handle(IPC_CHANNELS.interopImportPath, async (_e, payload: { filePath: string }) => {
     const fileName = payload.filePath.split(/[/\\]/).pop() ?? 'import';
     const data = await readFile(payload.filePath);
-    session.importFileFromBytes(fileName, new Uint8Array(data), USER_ACTOR);
+    await session.importFileFromBytes(fileName, new Uint8Array(data), USER_ACTOR);
     return interopImportResponse(session, fileName);
   });
 

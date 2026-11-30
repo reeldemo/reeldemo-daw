@@ -51,6 +51,9 @@ importers:
       '@reeldemo/core':
         specifier: workspace:*
         version: link:../core
+      '@reeldemo/interop-core':
+        specifier: workspace:*
+        version: link:../interop-core
       '@reeldemo/ipc':
         specifier: workspace:*
         version: link:../ipc
@@ -113,6 +116,9 @@ importers:
       '@reeldemo/core':
         specifier: workspace:*
         version: link:../core
+      '@reeldemo/interop-audio':
+        specifier: workspace:*
+        version: link:../interop-audio
       '@reeldemo/interop-core':
         specifier: workspace:*
         version: link:../interop-core
@@ -193,6 +199,34 @@ importers:
       '@reeldemo/core':
         specifier: workspace:*
         version: link:../core
+    devDependencies:
+      vitest:
+        specifier: ^2.1.8
+        version: 2.1.9(@types/node@22.20.7)(jsdom@25.0.1)
+
+  packages/interop-audio:
+    dependencies:
+      '@alexanderolsen/libsamplerate-js':
+        specifier: ^2.1.2
+        version: 2.1.2
+      '@audio/decode-aiff':
+        specifier: ^1.0.2
+        version: 1.3.1
+      '@audio/decode-wav':
+        specifier: ^2.0.1
+        version: 2.0.1
+      '@reeldemo/audio':
+        specifier: workspace:*
+        version: link:../audio
+      '@reeldemo/core':
+        specifier: workspace:*
+        version: link:../core
+      '@reeldemo/interop-core':
+        specifier: workspace:*
+        version: link:../interop-core
+      libflacjs:
+        specifier: ^5.6.0
+        version: 5.6.0
     devDependencies:
       vitest:
         specifier: ^2.1.8
@@ -351,8 +385,19 @@ packages:
   7zip-bin@5.2.0:
     resolution: {integrity: sha512-ukTPVhqG4jNzMro2qA9HSCSSVJN3aN7tlb+hfqYCt3ER0yWroeA2VR38MNrOHLQ/cVj+DaIMad0kFCtWWowh/A==}
 
+  '@alexanderolsen/libsamplerate-js@2.1.2':
+    resolution: {integrity: sha512-pIXQDX/DZIgz6pKInUddDd6Tnq/s2E9g4ZITkKX60kxM/nAuZcxYa/z0y/jwJbjyp/oKe+8/qHLSqMzQ18xSiQ==}
+
   '@asamuzakjp/css-color@3.2.0':
     resolution: {integrity: sha512-K1A6z8tS3XsmCMM86xoWdn7Fkdn9m6RSVtocUrJYIwZnFVkng/PvkEoWtOWmP+Scc6saYWHWZYbndEEXxl24jw==}
+
+  '@audio/decode-aiff@1.3.1':
+    resolution: {integrity: sha512-XZi6H/OA2haery/YPnMzjEG9YvJ1oG0Ls8/Vj9RyQzEzfi3faHK7buou4JreFglR4sLUvdGAjxhD7L3APfmT6Q==}
+    engines: {node: '>=18'}
+
+  '@audio/decode-wav@2.0.1':
+    resolution: {integrity: sha512-RDtmBM9zy6i0Haxq6yXUnMKQ3j9mmN8k0mYuunXunO3FZZi/HvHGQkio7xXENrqMHosiPXbQyCtE6LIhaB6Kbg==}
+    engines: {node: '>=18'}
 
   '@babel/code-frame@7.29.7':
     resolution: {integrity: sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw==}
@@ -3378,6 +3423,8 @@ snapshots:
 
   7zip-bin@5.2.0: {}
 
+  '@alexanderolsen/libsamplerate-js@2.1.2': {}
+
   '@asamuzakjp/css-color@3.2.0':
     dependencies:
       '@csstools/css-calc': 2.1.4(@csstools/css-parser-algorithms@3.0.5(@csstools/css-tokenizer@3.0.4))(@csstools/css-tokenizer@3.0.4)
@@ -3385,6 +3432,10 @@ snapshots:
       '@csstools/css-parser-algorithms': 3.0.5(@csstools/css-tokenizer@3.0.4)
       '@csstools/css-tokenizer': 3.0.4
       lru-cache: 10.4.3
+
+  '@audio/decode-aiff@1.3.1': {}
+
+  '@audio/decode-wav@2.0.1': {}
 
   '@babel/code-frame@7.29.7':
     dependencies:

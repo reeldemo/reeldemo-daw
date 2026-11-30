@@ -18,7 +18,7 @@ export interface InteropImporter {
   formatId: string;
   /** File extensions without a dot, lower case. */
   extensions: readonly string[];
-  importFile(fileName: string, data: Uint8Array): ImportFileResult;
+  importFile(fileName: string, data: Uint8Array): ImportFileResult | Promise<ImportFileResult>;
 }
 
 export interface InteropExporter {
@@ -34,7 +34,10 @@ export interface InteropRegistry {
   listExporters(): InteropExporter[];
   findImporterForFileName(fileName: string): InteropImporter | undefined;
   findExporterForFileName(fileName: string): InteropExporter | undefined;
-  importBytes(fileName: string, data: Uint8Array): ImportFileResult;
+  importBytes(
+    fileName: string,
+    data: Uint8Array,
+  ): ImportFileResult | Promise<ImportFileResult>;
   exportBytes(fileName: string, interop: InteropProject): ExportFileResult;
   /** Map core project → interop for exporters that register later. */
   projectToInterop(project: Project): InteropProject;

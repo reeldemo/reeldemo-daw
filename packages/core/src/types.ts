@@ -56,6 +56,10 @@ export interface AudioClip extends ClipBase {
   offsetSamples: number;
   lengthSamples: number;
   gain: number;
+  /** Downsampled peaks for timeline waveform (0–1). */
+  waveformPeaks?: number[];
+  /** Original import filename (reference only). */
+  originalFileName?: string;
 }
 
 export type Clip = MidiClip | AudioClip;

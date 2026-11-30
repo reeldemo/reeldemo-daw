@@ -358,6 +358,18 @@ const SCHEMAS: Record<CommandName, McpToolDef['inputSchema']> = {
       tailSeconds: { type: 'number' },
     },
   },
+  import_audio: {
+    type: 'object',
+    properties: {
+      fileName: { type: 'string' },
+      fileDataBase64: { type: 'string' },
+      trackId: { type: 'string' },
+      trackName: { type: 'string' },
+      clipName: { type: 'string' },
+      startBeat: { type: 'number' },
+    },
+    required: ['fileName', 'fileDataBase64'],
+  },
 };
 
 const DESCRIPTIONS: Record<CommandName, string> = {
@@ -409,6 +421,8 @@ const DESCRIPTIONS: Record<CommandName, string> = {
     'Export per-track stems WAV 16/24 or FLAC via solo render (trial gated; skips muted tracks).',
   export_mixdown:
     'Export master mixdown WAV 16/24 or FLAC (trial gated; uses NativeRenderEngine or stub).',
+  import_audio:
+    'Import WAV/AIFF/FLAC audio; decodes to PCM24 and stages an AI Diff preview on an audio track.',
 };
 
 export function listMcpToolDefs(): McpToolDef[] {

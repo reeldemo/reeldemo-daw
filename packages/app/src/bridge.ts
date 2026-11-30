@@ -3,6 +3,7 @@ import { DawSession, exportProjectToInteropFile } from '@reeldemo/commands';
 import type { AiDiff, ActivityEntry, BusConfig, Command, JobRecord } from '@reeldemo/commands';
 import { base64ToUint8Array, type LicenseGateSnapshot, type Project } from '@reeldemo/core';
 import { StubLicenseGate } from '@reeldemo/core';
+import { formatImportReportSummary } from '@reeldemo/interop-core';
 import type { IpcApi, RenderPlaybackBufferOptions } from '@reeldemo/ipc';
 import type { PythonEngineHealth } from '@reeldemo/python-engine';
 
@@ -143,15 +144,13 @@ function wrapSession(session: DawSession, isElectron: boolean): DawBridge {
     interopPickAndImport: async () => ({ canceled: true as const }),
     interopImportBytes: async (payload) => {
       const data = base64ToUint8Array(payload.dataBase64);
-      session.importFileFromBytes(payload.fileName, data, USER_ACTOR);
+      await session.importFileFromBytes(payload.fileName, data, USER_ACTOR);
       const diff = session.getPendingAiDiff();
       const report = diff?.importReport;
       return {
         pendingAiDiffId: diff?.id ?? null,
         fileName: payload.fileName,
-        reportSummary: report
-          ? `${report.mapped.length} mapped, ${report.warnings.length} warning(s)`
-          : '',
+        reportSummary: report ? formatImportReportSummary(report) : '',
         dropped: report?.dropped.length ?? 0,
         warnings: report?.warnings.length ?? 0,
       };
