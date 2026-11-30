@@ -22,7 +22,6 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
-      - run: pnpm --filter @reeldemo/app build
       - run: pnpm --filter @reeldemo/desktop run build:electron
       - name: Electron linux dir smoke
         working-directory: packages/desktop
