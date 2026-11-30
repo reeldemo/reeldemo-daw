@@ -6,7 +6,9 @@ import { buildAiDiffAudibleProject } from '@reeldemo/commands';
 import { mixdownFilename, uint8ArrayToBase64, type Project } from '@reeldemo/core';
 
 import { getDawBridge, type DawBridge } from '../bridge.js';
-import { downloadWavBlob, wavBytesFromExportData } from '../lib/mixdown-save.js';
+import { base64ToUint8Array } from '@reeldemo/core';
+
+import { downloadBinaryBlob, downloadWavBlob, wavBytesFromExportData } from '../lib/mixdown-save.js';
 import { useRenderedPlayback } from './useRenderedPlayback.js';
 import { useWebPreviewPlayback } from './useWebPreviewPlayback.js';
 
@@ -259,6 +261,39 @@ export function useDawSession() {
     }
   }, [bridge, project]);
 
+  const exportDawproject = useCallback(async () => {
+    if (!license?.canExport) {
+      setExportStatus('Export is locked after trial.');
+      return;
+    }
+    if (!project) {
+      setExportStatus('No project loaded.');
+      return;
+    }
+    try {
+      setExportStatus('Building DAWproject…');
+      const result = await bridge.exportDawproject({ embedAudio: bridge.isElectron });
+      await refresh();
+      if (bridge.isElectron) {
+        const saved = await bridge.saveDawproject({
+          dataBase64: result.data,
+          suggestedName: result.suggestedFilename,
+        });
+        if (saved.saved && saved.fileName) {
+          setExportStatus(`Saved DAWproject: ${saved.fileName}`);
+        } else {
+          setExportStatus('DAWproject export cancelled.');
+        }
+      } else {
+        const bytes = base64ToUint8Array(result.data);
+        downloadBinaryBlob(bytes, result.suggestedFilename, 'application/zip');
+        setExportStatus(`Downloaded: ${result.suggestedFilename}`);
+      }
+    } catch (e) {
+      setExportStatus(e instanceof Error ? e.message : 'DAWproject export failed');
+    }
+  }, [bridge, license?.canExport, project, refresh]);
+
   const exportMixdown = useCallback(
     async (bitDepth: 16 | 24 = 16) => {
       if (!license?.canExport) {
@@ -418,6 +453,7 @@ export function useDawSession() {
     pickAndImportMidi,
     importMidi,
     importMidiFromFile,
+    exportDawproject,
     modeRung,
     setModeRung,
     refresh,

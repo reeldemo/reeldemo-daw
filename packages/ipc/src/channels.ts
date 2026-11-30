@@ -26,7 +26,9 @@ export const IPC_CHANNELS = {
   getJob: 'daw:getJob',
   cancelJob: 'daw:cancelJob',
   exportProject: 'daw:exportProject',
+  exportDawproject: 'daw:exportDawproject',
   saveMixdown: 'daw:saveMixdown',
+  saveDawproject: 'daw:saveDawproject',
   renderPlaybackBuffer: 'daw:renderPlaybackBuffer',
   getRenderEngineInfo: 'daw:getRenderEngineInfo',
   importMidiPreview: 'daw:importMidiPreview',
@@ -113,7 +115,18 @@ export interface IpcApi {
     bitDepth?: 16 | 24;
     data: string;
   }>;
+  exportDawproject(options?: { embedAudio?: boolean }): Promise<{
+    format: 'dawproject';
+    byteLength: number;
+    data: string;
+    suggestedFilename: string;
+    report: { mapped: string[]; dropped: string[]; warnings: string[] };
+  }>;
   saveMixdown(payload: {
+    dataBase64: string;
+    suggestedName: string;
+  }): Promise<SaveMixdownResult>;
+  saveDawproject(payload: {
     dataBase64: string;
     suggestedName: string;
   }): Promise<SaveMixdownResult>;

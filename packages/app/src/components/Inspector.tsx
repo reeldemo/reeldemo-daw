@@ -17,6 +17,7 @@ export function Inspector({
   onExportMidi,
   onImportMidi,
   onImportFile,
+  onExportDawproject,
   exportStatus,
 }: {
   project: Project;
@@ -29,6 +30,7 @@ export function Inspector({
   onExportMidi: () => void;
   onImportMidi: () => void;
   onImportFile?: () => void;
+  onExportDawproject: () => void;
   exportStatus?: string;
 }) {
   return (
@@ -91,6 +93,14 @@ export function Inspector({
         </button>
         <button type="button" className="btn btn--ghost btn--sm" onClick={onExportMidi}>
           Export MIDI
+        </button>
+        <button
+          type="button"
+          className="btn btn--ghost btn--sm"
+          disabled={!canExport}
+          onClick={onExportDawproject}
+        >
+          DAWproject
         </button>
         {exportStatus ? <p className="muted">{exportStatus}</p> : null}
         {!canExport ? (

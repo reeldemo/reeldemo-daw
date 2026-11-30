@@ -1,7 +1,10 @@
 import { readFile, writeFile } from 'node:fs/promises';
+import { basename } from 'node:path';
 
 import { formatImportReportSummary } from '@reeldemo/interop-core';
 import { base64ToUint8Array } from '@reeldemo/core';
+
+import type { AudioFileResolver } from '@reeldemo/interop-dawproject';
 
 import { renderResultToPcmPayload } from '@reeldemo/audio';
 import type { Command } from '@reeldemo/commands';
@@ -139,6 +142,47 @@ export function registerIpcHandlers(session: DawSession): void {
       const result = await dialog.showSaveDialog({
         defaultPath: payload.suggestedName,
         filters: [{ name: 'MIDI', extensions: ['mid'] }],
+      });
+      if (result.canceled || !result.filePath) {
+        return { saved: false };
+      }
+      const buf = Buffer.from(payload.dataBase64, 'base64');
+      await writeFile(result.filePath, buf);
+      const fileName = result.filePath.split(/[/\\]/).pop() ?? payload.suggestedName;
+      return { saved: true, filePath: result.filePath, fileName };
+    },
+  );
+
+  const embedAudioResolver: AudioFileResolver = async (sourcePath) => {
+    try {
+      const buf = await readFile(sourcePath);
+      const bytes = new Uint8Array(buf);
+      const zipPath = `media/${basename(sourcePath)}`;
+      const sampleRate = 44100;
+      const channels = 2;
+      const durationSeconds =
+        bytes.byteLength > 44 ? (bytes.byteLength - 44) / (sampleRate * channels * 2) : 0;
+      return { zipPath, bytes, sampleRate, channels, durationSeconds };
+    } catch {
+      return null;
+    }
+  };
+
+  ipcMain.handle(
+    IPC_CHANNELS.exportDawproject,
+    (_e, options?: { embedAudio?: boolean }) =>
+      session.exportDawproject({
+        embedAudio: options?.embedAudio ?? true,
+        resolveAudioFile: options?.embedAudio === false ? undefined : embedAudioResolver,
+      }),
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.saveDawproject,
+    async (_e, payload: { dataBase64: string; suggestedName: string }) => {
+      const result = await dialog.showSaveDialog({
+        defaultPath: payload.suggestedName,
+        filters: [{ name: 'DAWproject', extensions: ['dawproject'] }],
       });
       if (result.canceled || !result.filePath) {
         return { saved: false };
