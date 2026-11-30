@@ -15,7 +15,14 @@ export type CommandName =
   | 'set_time_signature'
   | 'set_track_mute'
   | 'set_track_volume'
-  | 'rename_project';
+  | 'rename_project'
+  | 'set_session_slot'
+  | 'set_session_quantize'
+  | 'launch_clip'
+  | 'launch_scene'
+  | 'stop_session_clip'
+  | 'stop_all_session'
+  | 'record_session_to_arrangement';
 
 export interface CommandEnvelope<T extends CommandName = CommandName> {
   type: T;
@@ -107,6 +114,35 @@ export interface RenameProjectPayload {
   name: string;
 }
 
+export interface SetSessionSlotPayload {
+  trackId: string;
+  slotIndex: number;
+  clipId: string | null;
+}
+
+export interface SetSessionQuantizePayload {
+  quantizeBeats: number;
+  globalQuantize?: boolean;
+}
+
+export interface LaunchClipPayload {
+  trackId: string;
+  slotIndex: number;
+}
+
+export interface LaunchScenePayload {
+  sceneIndex: number;
+}
+
+export interface StopSessionClipPayload {
+  trackId: string;
+  slotIndex?: number;
+}
+
+export interface RecordSessionToArrangementPayload {
+  startBeat?: number;
+}
+
 export interface CommandPayloadMap {
   create_project: CreateProjectPayload;
   create_track: CreateTrackPayload;
@@ -123,6 +159,13 @@ export interface CommandPayloadMap {
   set_track_mute: SetTrackMutePayload;
   set_track_volume: SetTrackVolumePayload;
   rename_project: RenameProjectPayload;
+  set_session_slot: SetSessionSlotPayload;
+  set_session_quantize: SetSessionQuantizePayload;
+  launch_clip: LaunchClipPayload;
+  launch_scene: LaunchScenePayload;
+  stop_session_clip: StopSessionClipPayload;
+  stop_all_session: Record<string, never>;
+  record_session_to_arrangement: RecordSessionToArrangementPayload;
 }
 
 export type Command = {
@@ -146,6 +189,13 @@ export function isCommandName(value: string): value is CommandName {
     'set_track_mute',
     'set_track_volume',
     'rename_project',
+    'set_session_slot',
+    'set_session_quantize',
+    'launch_clip',
+    'launch_scene',
+    'stop_session_clip',
+    'stop_all_session',
+    'record_session_to_arrangement',
   ];
   return names.includes(value as CommandName);
 }

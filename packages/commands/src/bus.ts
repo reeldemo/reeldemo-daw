@@ -77,6 +77,20 @@ function summarizeCommand(cmd: Command): string {
       return `mute track ${cmd.payload.trackId}=${cmd.payload.muted}`;
     case 'set_track_volume':
       return `volume track ${cmd.payload.trackId}=${cmd.payload.volume}`;
+    case 'set_session_slot':
+      return `session slot ${cmd.payload.trackId}[${cmd.payload.slotIndex}]`;
+    case 'set_session_quantize':
+      return `session quantize ${cmd.payload.quantizeBeats}`;
+    case 'launch_clip':
+      return `launch clip ${cmd.payload.trackId} slot ${cmd.payload.slotIndex}`;
+    case 'launch_scene':
+      return `launch scene ${cmd.payload.sceneIndex}`;
+    case 'stop_session_clip':
+      return `stop session ${cmd.payload.trackId}`;
+    case 'stop_all_session':
+      return 'stop all session clips';
+    case 'record_session_to_arrangement':
+      return 'record session to arrangement';
   }
 }
 
@@ -218,4 +232,11 @@ export const COMMAND_NAMES: CommandName[] = [
   'set_track_mute',
   'set_track_volume',
   'rename_project',
+  'set_session_slot',
+  'set_session_quantize',
+  'launch_clip',
+  'launch_scene',
+  'stop_session_clip',
+  'stop_all_session',
+  'record_session_to_arrangement',
 ];

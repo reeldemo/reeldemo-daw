@@ -4,15 +4,25 @@ import {
   createEmptyProject,
   createId,
   quantizeMidiNotes,
+  assignSessionSlot,
+  getSession,
+  ensureSessionRows,
   removeClip,
   removeTrack,
   setTempo,
+  stopAllSessionSlots,
   writeNotes,
   type Clip,
   type Project,
   type Track,
 } from '@reeldemo/core';
 
+import {
+  applyLaunchClip,
+  applyLaunchScene,
+  applyRecordSessionToArrangement,
+  applyStopSessionClip,
+} from './session-ops.js';
 import type { Command } from './commands.js';
 
 export interface ExecuteResult {
@@ -161,6 +171,36 @@ function applyOne(project: Project, cmd: Command): string[] {
       project.name = cmd.payload.name;
       project.updatedAt = new Date().toISOString();
       return created;
+    case 'set_session_slot':
+      ensureSessionRows(project);
+      assignSessionSlot(project, cmd.payload.trackId, cmd.payload.slotIndex, cmd.payload.clipId);
+      return created;
+    case 'set_session_quantize': {
+      const session = getSession(project);
+      session.quantizeBeats = cmd.payload.quantizeBeats;
+      if (cmd.payload.globalQuantize !== undefined) {
+        session.globalQuantize = cmd.payload.globalQuantize;
+      }
+      project.updatedAt = new Date().toISOString();
+      return created;
+    }
+    case 'launch_clip':
+      applyLaunchClip(project, cmd.payload.trackId, cmd.payload.slotIndex);
+      return created;
+    case 'launch_scene':
+      applyLaunchScene(project, cmd.payload.sceneIndex);
+      return created;
+    case 'stop_session_clip':
+      applyStopSessionClip(project, cmd.payload.trackId, cmd.payload.slotIndex);
+      return created;
+    case 'stop_all_session':
+      stopAllSessionSlots(project);
+      return created;
+    case 'record_session_to_arrangement': {
+      const ids = applyRecordSessionToArrangement(project, cmd.payload.startBeat ?? 0);
+      created.push(...ids);
+      return created;
+    }
     default: {
       const _exhaustive: never = cmd;
       throw new Error(`Unknown command: ${(_exhaustive as Command).type}`);
