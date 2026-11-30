@@ -16,6 +16,7 @@ Desktop-first Electron app with a **single command bus** shared by the UI, built
 | `@reeldemo/engine-protocol` | Stdio frame codec, `RenderRequest` wire format, `projectToRenderRequest` sync |
 | `@reeldemo/native-engine` | Spawn/supervise `reeldemo-engine` binary; `NativeRenderEngine` offline render |
 | `@reeldemo/python-engine` | Sidecar interface stub (numpy pipeline from `reeldemo-ableton` later) |
+| `@reeldemo/ai-provider` | OpenAI-compatible AI client, sketch schema, command-bus job integration (MIT) |
 | `@reeldemo/app` | Desktop UI shell (approved 2026-11-30 direction: timeline center, inspector right, collapsible AI sidebar) |
 | `@reeldemo/desktop` | Electron main + preload; hosts session, IPC, optional MCP stdio mode |
 

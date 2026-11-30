@@ -24,6 +24,9 @@ import {
   undo,
   type CommandBusState,
 } from './bus.js';
+import type { GenerateSketchOptions, SketchContext } from '@reeldemo/ai-provider';
+
+import { startAiSketchJob, type AiSketchJobRequest } from './ai-provider-jobs.js';
 import type { JobRecord } from './jobs.js';
 import { stubAiCommandBatch } from './stub-ai-generator.js';
 
@@ -138,8 +141,27 @@ export class DawSession {
     return this.state.jobs.getJob(id);
   }
 
+  updateJob(id: string, patch: Partial<JobRecord>): JobRecord | undefined {
+    return this.state.jobs.updateJob(id, patch);
+  }
+
   cancelJob(id: string): JobRecord | undefined {
     return this.state.jobs.cancelJob(id);
+  }
+
+  /**
+   * Long-running AI sketch job (A1 provider). Does not replace `runStubAiGeneration`.
+   */
+  startAiSketchJob(
+    prompt: string,
+    context?: SketchContext,
+    generateOptions?: GenerateSketchOptions,
+  ): JobRecord {
+    if (!this.license.canUseAiGeneration()) {
+      throw new Error('AI generation is locked after trial');
+    }
+    const request: AiSketchJobRequest = { prompt, context, generateOptions: generateOptions ?? { mode: 'stub' } };
+    return startAiSketchJob(this.state.jobs, request);
   }
 
   async exportProject(): Promise<ExportWavResult & { data: string }> {
