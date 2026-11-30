@@ -57,7 +57,7 @@ export const sketchContextSchema = z.object({
       z.object({
         id: z.string(),
         name: z.string(),
-        type: z.enum(['synth', 'drums', 'bass']).optional(),
+        type: z.enum(['synth', 'drums', 'bass', 'audio']).optional(),
       }),
     )
     .optional(),

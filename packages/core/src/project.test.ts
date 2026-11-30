@@ -34,7 +34,9 @@ describe('project model', () => {
     });
     const json = serializeProject(p);
     const round = parseProject(json);
-    expect(round.schemaVersion).toBe(2);
+    expect(round.schemaVersion).toBe(3);
+    expect(round.tempoMap[0].bpm).toBe(120);
+    expect(round.markers).toEqual([]);
     expect(round.tracks).toHaveLength(1);
     expect(round.clips.c1?.name).toBe('Clip');
   });

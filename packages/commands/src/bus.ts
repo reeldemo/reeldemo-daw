@@ -70,6 +70,28 @@ function summarizeCommand(cmd: Command): string {
       return `set tempo ${cmd.payload.tempo}`;
     case 'set_time_signature':
       return `set time signature ${cmd.payload.numerator}/${cmd.payload.denominator}`;
+    case 'add_tempo_event':
+      return `add tempo ${cmd.payload.bpm} at beat ${cmd.payload.positionBeat}`;
+    case 'move_tempo_event':
+      return `move tempo ${cmd.payload.eventId} to beat ${cmd.payload.positionBeat}`;
+    case 'remove_tempo_event':
+      return `remove tempo ${cmd.payload.eventId}`;
+    case 'add_time_signature_event':
+      return `add time sig ${cmd.payload.numerator}/${cmd.payload.denominator} at bar ${cmd.payload.positionBar}`;
+    case 'move_time_signature_event':
+      return `move time sig ${cmd.payload.eventId} to bar ${cmd.payload.positionBar}`;
+    case 'remove_time_signature_event':
+      return `remove time sig ${cmd.payload.eventId}`;
+    case 'add_marker':
+      return `add marker "${cmd.payload.name}"`;
+    case 'rename_marker':
+      return `rename marker ${cmd.payload.markerId}`;
+    case 'move_marker':
+      return `move marker ${cmd.payload.markerId}`;
+    case 'remove_marker':
+      return `remove marker ${cmd.payload.markerId}`;
+    case 'create_audio_track':
+      return `create audio track "${cmd.payload.name}"`;
     case 'create_project':
       return `create project "${cmd.payload.name}"`;
     case 'rename_project':
@@ -98,6 +120,10 @@ function summarizeCommand(cmd: Command): string {
       return 'stop all session clips';
     case 'record_session_to_arrangement':
       return 'record session to arrangement';
+    default: {
+      const _exhaustive: never = cmd;
+      return String((_exhaustive as Command).type);
+    }
   }
 }
 
@@ -248,6 +274,17 @@ export const COMMAND_NAMES: CommandName[] = [
   'quantize_clip',
   'set_tempo',
   'set_time_signature',
+  'add_tempo_event',
+  'move_tempo_event',
+  'remove_tempo_event',
+  'add_time_signature_event',
+  'move_time_signature_event',
+  'remove_time_signature_event',
+  'add_marker',
+  'rename_marker',
+  'move_marker',
+  'remove_marker',
+  'create_audio_track',
   'set_track_mute',
   'set_track_volume',
   'set_track_instrument',

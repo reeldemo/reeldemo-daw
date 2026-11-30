@@ -1,6 +1,18 @@
 import { defaultInstrumentForTrackType, inferTrackTypeFromName } from './instrument.js';
 import { createId } from './ids.js';
-import { isWireV1Project, migrateV1ProjectToV2, type WireV1Project } from './migrate.js';
+import {
+  isWireV1Project,
+  isWireV2Project,
+  migrateV1ProjectToV3,
+  migrateV2ProjectToV3,
+  type WireV1Project,
+} from './migrate.js';
+import {
+  defaultTempoMap,
+  defaultTimeSignatureMap,
+  setProjectTempo,
+  setProjectTimeSignature,
+} from './map-helpers.js';
 import { createEmptySessionView, ensureSessionRows } from './session.js';
 import {
   PROJECT_SCHEMA_VERSION,
@@ -36,6 +48,9 @@ export function createEmptyProject(name = 'Untitled'): Project {
     updatedAt: now,
     tempo: 120,
     timeSignature: { numerator: 4, denominator: 4 },
+    tempoMap: defaultTempoMap(120),
+    timeSignatureMap: defaultTimeSignatureMap({ numerator: 4, denominator: 4 }),
+    markers: [],
     tracks: [],
     clips: {},
     session: createEmptySessionView(),
@@ -140,7 +155,12 @@ export function quantizeMidiNotes(notes: MidiNote[], gridBeats: number): MidiNot
 }
 
 export function setTempo(project: Project, tempo: number): void {
-  project.tempo = tempo;
+  setProjectTempo(project, tempo);
+  touchProject(project);
+}
+
+export function setTimeSignature(project: Project, ts: { numerator: number; denominator: number }): void {
+  setProjectTimeSignature(project, ts);
   touchProject(project);
 }
 
@@ -166,8 +186,11 @@ function parseProjectBody(project: unknown): Project {
     ensureSessionRows(p);
     return p;
   }
+  if (isWireV2Project(project)) {
+    return migrateV2ProjectToV3(project);
+  }
   if (isWireV1Project(project)) {
-    return migrateV1ProjectToV2(project as WireV1Project);
+    return migrateV1ProjectToV3(project as WireV1Project);
   }
   throw new Error('Unsupported or missing schema version');
 }
@@ -183,6 +206,26 @@ export function parseProject(json: string): Project {
 export function validateProjectShape(project: Project): string[] {
   const errors: string[] = [];
   if (project.tempo <= 0) errors.push('tempo must be positive');
+  if (project.tempoMap.length === 0) errors.push('tempoMap must not be empty');
+  const tempoAtZero = project.tempoMap.some((e) => e.positionBeat === 0);
+  if (!tempoAtZero) errors.push('tempoMap must have an event at beat 0');
+  for (const ev of project.tempoMap) {
+    if (ev.bpm <= 0) errors.push(`tempo event ${ev.id} bpm must be positive`);
+    if (ev.positionBeat < 0) errors.push(`tempo event ${ev.id} position must be non-negative`);
+  }
+  if (project.timeSignatureMap.length === 0) errors.push('timeSignatureMap must not be empty');
+  const tsAtZero = project.timeSignatureMap.some((e) => e.positionBar === 0);
+  if (!tsAtZero) errors.push('timeSignatureMap must have an event at bar 0');
+  for (const ev of project.timeSignatureMap) {
+    if (ev.numerator <= 0 || ev.denominator <= 0) {
+      errors.push(`time signature event ${ev.id} must be positive`);
+    }
+    if (ev.positionBar < 0) errors.push(`time signature event ${ev.id} bar must be non-negative`);
+  }
+  for (const marker of project.markers) {
+    if (!marker.name.trim()) errors.push(`marker ${marker.id} name must not be empty`);
+    if (marker.positionBeat < 0) errors.push(`marker ${marker.id} position must be non-negative`);
+  }
   const clipIds = new Set(Object.keys(project.clips));
   for (const track of project.tracks) {
     if (track.pan < -1 || track.pan > 1) {

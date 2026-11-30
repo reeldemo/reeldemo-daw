@@ -1,7 +1,12 @@
 import { pendingClipOverlays, type AiDiff } from '@reeldemo/commands';
 import type { Command } from '@reeldemo/commands';
 import type { Project } from '@reeldemo/core';
-import { findFirstFreeSlotIndex, getClipsForTrack, SESSION_SLOT_COUNT } from '@reeldemo/core';
+import {
+  findFirstFreeSlotIndex,
+  getClipsForTrack,
+  isAudioClip,
+  SESSION_SLOT_COUNT,
+} from '@reeldemo/core';
 import { useCallback, useState } from 'react';
 
 import { USER_ACTOR } from '../lib/userActor.js';
@@ -80,6 +85,22 @@ export function Timeline({
       ) : null}
       <div className="timeline__scroll">
         <div className="timeline__grid" style={{ width }}>
+          <div className="timeline__markers-row" style={{ width }} aria-label="Markers">
+            {project.markers.map((marker) => (
+              <div
+                key={marker.id}
+                className="timeline__marker"
+                style={{
+                  left: marker.positionBeat * PX_PER_BEAT,
+                  borderColor: marker.color ?? 'var(--accent)',
+                }}
+                title={marker.name}
+              >
+                <span className="timeline__marker-flag" />
+                <span className="timeline__marker-name">{marker.name}</span>
+              </div>
+            ))}
+          </div>
           {project.tracks.map((track) => (
             <div className="timeline__track" key={track.id} style={{ height: LANE }}>
               <div className="timeline__track-header">
@@ -96,7 +117,7 @@ export function Timeline({
                       type="button"
                       key={clip.id}
                       draggable
-                      className={`timeline__clip ${selectedClipId === clip.id ? 'timeline__clip--sel' : ''}`}
+                      className={`timeline__clip ${isAudioClip(clip) ? 'timeline__clip--audio' : ''} ${selectedClipId === clip.id ? 'timeline__clip--sel' : ''}`}
                       style={{
                         left: clip.startBeat * PX_PER_BEAT,
                         width: clip.lengthBeats * PX_PER_BEAT - 4,
@@ -114,7 +135,10 @@ export function Timeline({
                       {marker ? (
                         <span className={`diff-marker diff-marker--${marker}`}>{marker}</span>
                       ) : null}
-                      <span className="timeline__clip-label">{clip.name}</span>
+                      <span className="timeline__clip-label">
+                        {isAudioClip(clip) ? '♪ ' : ''}
+                        {clip.name}
+                      </span>
                     </button>
                   );
                 })}

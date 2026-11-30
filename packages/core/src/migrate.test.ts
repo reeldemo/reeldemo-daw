@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { migrateV1ProjectToV2, type WireV1Project } from './migrate.js';
+import {
+  migrateV1ProjectToV2,
+  migrateV2ProjectToV3,
+  type WireV1Project,
+  type WireV2Project,
+} from './migrate.js';
+import { SCHEMA_V2_VERSION } from './types.js';
 import { parseProject, serializeProject } from './project.js';
 import { LEGACY_PROJECT_SCHEMA_VERSION, PROJECT_SCHEMA_VERSION } from './types.js';
 
@@ -61,7 +67,7 @@ function v1Fixture(overrides?: Partial<WireV1Project>): WireV1Project {
 describe('migrateV1ProjectToV2', () => {
   it('adds pan, instrument from track type, and audio clip fields', () => {
     const migrated = migrateV1ProjectToV2(v1Fixture());
-    expect(migrated.schemaVersion).toBe(PROJECT_SCHEMA_VERSION);
+    expect(migrated.schemaVersion).toBe(SCHEMA_V2_VERSION);
     const drums = migrated.tracks.find((t) => t.id === 'trk_drums');
     expect(drums?.pan).toBe(0);
     expect(drums?.instrument.presetId).toBe('drums.basic');
@@ -89,7 +95,19 @@ describe('migrateV1ProjectToV2', () => {
     expect(bass.instrument.presetId).toBe('bass.basic');
   });
 
-  it('parseProject loads v1 JSON and upgrades to v2', () => {
+  it('migrateV2ProjectToV3 adds tempo/time signature maps and markers', () => {
+    const v2 = migrateV1ProjectToV2(v1Fixture());
+    const v3 = migrateV2ProjectToV3(v2);
+    expect(v3.schemaVersion).toBe(PROJECT_SCHEMA_VERSION);
+    expect(v3.tempoMap).toHaveLength(1);
+    expect(v3.tempoMap[0].positionBeat).toBe(0);
+    expect(v3.tempoMap[0].bpm).toBe(120);
+    expect(v3.timeSignatureMap[0].positionBar).toBe(0);
+    expect(v3.markers).toEqual([]);
+    expect(v3.tracks).toHaveLength(v2.tracks.length);
+  });
+
+  it('parseProject loads v1 JSON and upgrades to v3', () => {
     const json = JSON.stringify({ project: v1Fixture() });
     const project = parseProject(json);
     expect(project.schemaVersion).toBe(PROJECT_SCHEMA_VERSION);
@@ -103,5 +121,16 @@ describe('migrateV1ProjectToV2', () => {
     }
     const round = parseProject(serializeProject(project));
     expect(round.schemaVersion).toBe(PROJECT_SCHEMA_VERSION);
+  });
+
+  it('parseProject upgrades v2 wire JSON to v3', () => {
+    const v2: WireV2Project = migrateV1ProjectToV2(v1Fixture());
+    const json = JSON.stringify({ project: v2 });
+    const loaded = parseProject(json);
+    expect(loaded.schemaVersion).toBe(PROJECT_SCHEMA_VERSION);
+    expect(loaded.tempo).toBe(120);
+    expect(loaded.clips.clp_midi?.kind).toBe('midi');
+    const round = parseProject(serializeProject(loaded));
+    expect(round.tempoMap).toEqual(loaded.tempoMap);
   });
 });

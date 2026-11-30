@@ -1,5 +1,7 @@
 /** Schema version for on-disk project JSON. Bump on breaking changes. */
-export const PROJECT_SCHEMA_VERSION = 2;
+export const PROJECT_SCHEMA_VERSION = 3;
+
+export const SCHEMA_V2_VERSION = 2;
 
 export const LEGACY_PROJECT_SCHEMA_VERSION = 1;
 
@@ -26,7 +28,7 @@ export interface MidiNote {
 
 export type ClipKind = 'midi' | 'audio';
 
-export type TrackType = 'synth' | 'drums' | 'bass';
+export type TrackType = 'synth' | 'drums' | 'bass' | 'audio';
 
 export type InstrumentPresetId = 'synth.basic' | 'drums.basic' | 'bass.basic';
 
@@ -98,14 +100,41 @@ export interface SessionView {
   rows: SessionTrackRow[];
 }
 
+/** Tempo change at a musical beat position (first event must be at beat 0). */
+export interface TempoEvent {
+  id: string;
+  positionBeat: number;
+  bpm: number;
+}
+
+/** Time signature change at a bar index (0-based; first event must be at bar 0). */
+export interface TimeSignatureEvent {
+  id: string;
+  positionBar: number;
+  numerator: number;
+  denominator: number;
+}
+
+export interface Marker {
+  id: string;
+  name: string;
+  positionBeat: number;
+  color?: string;
+}
+
 export interface Project {
   schemaVersion: typeof PROJECT_SCHEMA_VERSION;
   id: string;
   name: string;
   createdAt: string;
   updatedAt: string;
+  /** Convenience mirror of the tempo map event at beat 0. */
   tempo: number;
+  /** Convenience mirror of the time-signature map event at bar 0. */
   timeSignature: TimeSignature;
+  tempoMap: TempoEvent[];
+  timeSignatureMap: TimeSignatureEvent[];
+  markers: Marker[];
   tracks: Track[];
   clips: Record<string, Clip>;
   session?: SessionView;
