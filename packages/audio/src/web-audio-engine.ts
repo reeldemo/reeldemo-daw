@@ -13,6 +13,17 @@ function beatToSeconds(beat: number, tempo: number): number {
   return (beat * 60) / tempo;
 }
 
+function midiClipsInProject(project: Project): Clip[] {
+  const clips: Clip[] = [];
+  for (const clipId of Object.keys(project.clips)) {
+    const clip = project.clips[clipId];
+    if (clip.kind === 'midi') {
+      clips.push(clip);
+    }
+  }
+  return clips;
+}
+
 export class WebAudioPreviewEngine implements AudioEngine {
   readonly kind = 'web-audio-preview';
   private ctx: AudioContext | null = null;
@@ -40,7 +51,7 @@ export class WebAudioPreviewEngine implements AudioEngine {
     const startBeat = options?.startBeat ?? 0;
     const now = ctx.currentTime + 0.05;
 
-    const clips: Clip[] = Object.values(project.clips).filter((c) => c.kind === 'midi');
+    const clips = midiClipsInProject(project);
     for (const clip of clips) {
       for (const note of clip.notes) {
         const noteStart = clip.startBeat + note.startBeat;
