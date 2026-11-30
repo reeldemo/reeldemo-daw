@@ -14,6 +14,8 @@ export function Inspector({
   onDetailViewChange,
   canExport,
   onExportMixdown,
+  onExportMidi,
+  onImportMidi,
   onImportFile,
   exportStatus,
 }: {
@@ -24,6 +26,8 @@ export function Inspector({
   onDetailViewChange: (v: DetailView) => void;
   canExport: boolean;
   onExportMixdown: () => void;
+  onExportMidi: () => void;
+  onImportMidi: () => void;
   onImportFile?: () => void;
   exportStatus?: string;
 }) {
@@ -65,13 +69,15 @@ export function Inspector({
         )}
       </section>
       <section className="inspector__export">
-        <h3 className="muted">Interop</h3>
+        <h3 className="muted">Import / Export</h3>
+        <button type="button" className="btn btn--ghost btn--sm" onClick={onImportMidi}>
+          Import MIDI
+        </button>
         {onImportFile ? (
           <button type="button" className="btn btn--ghost btn--sm" onClick={onImportFile}>
             Import file…
           </button>
         ) : null}
-        <h3 className="muted">Export</h3>
         <button
           type="button"
           className="btn btn--ghost btn--sm"
@@ -83,8 +89,8 @@ export function Inspector({
         <button type="button" className="btn btn--ghost btn--sm" disabled={!canExport}>
           Stems
         </button>
-        <button type="button" className="btn btn--ghost btn--sm" disabled={!canExport}>
-          MIDI
+        <button type="button" className="btn btn--ghost btn--sm" onClick={onExportMidi}>
+          Export MIDI
         </button>
         {exportStatus ? <p className="muted">{exportStatus}</p> : null}
         {!canExport ? (

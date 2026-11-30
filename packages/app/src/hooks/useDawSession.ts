@@ -186,6 +186,79 @@ export function useDawSession() {
   const nativePlayback = useRenderedPlayback(bridge, project, pendingAiDiff);
   const webPlayback = useWebPreviewPlayback(project);
 
+  const importMidi = useCallback(
+    async (payload: { dataBase64: string; fileName: string }) => {
+      try {
+        const result = await bridge.importMidiPreview(payload);
+        await refresh();
+        const warnSuffix =
+          result.warnings > 0 ? ` (${result.warnings} warning${result.warnings === 1 ? '' : 's'})` : '';
+        setStatus(`MIDI import staged as preview: ${result.reportSummary}${warnSuffix}`);
+      } catch (e) {
+        setStatus(e instanceof Error ? e.message : 'MIDI import failed');
+      }
+    },
+    [bridge, refresh],
+  );
+
+  const importMidiFromFile = useCallback(
+    async (file: File) => {
+      const { readFileAsBase64 } = await import('../lib/midi-io.js');
+      const data = await readFileAsBase64(file);
+      await importMidi(data);
+    },
+    [importMidi],
+  );
+
+  const pickAndImportMidi = useCallback(async () => {
+    if (bridge.isElectron && bridge.pickMidiFile) {
+      const picked = await bridge.pickMidiFile();
+      if (!picked) return;
+      await importMidi({ dataBase64: picked.dataBase64, fileName: picked.fileName });
+      return;
+    }
+    return new Promise<void>((resolve) => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.mid,.midi,audio/midi';
+      input.onchange = async () => {
+        const file = input.files?.[0];
+        if (!file) {
+          resolve();
+          return;
+        }
+        const { readFileAsBase64 } = await import('../lib/midi-io.js');
+        const data = await readFileAsBase64(file);
+        await importMidi(data);
+        resolve();
+      };
+      input.click();
+    });
+  }, [bridge, importMidi]);
+
+  const exportMidi = useCallback(async () => {
+    if (!project) return;
+    try {
+      setExportStatus('Exporting MIDI…');
+      const result = await bridge.exportMidi({ smfType: project.tracks.length <= 1 ? 0 : 1 });
+      const fileName = `${project.name.replace(/[^\w.-]+/g, '_') || 'project'}.mid`;
+      if (bridge.isElectron && bridge.saveMidiFile) {
+        const saved = await bridge.saveMidiFile({ dataBase64: result.data, suggestedName: fileName });
+        if (saved.saved && saved.fileName) {
+          setExportStatus(`Saved MIDI: ${saved.fileName}`);
+        } else {
+          setExportStatus('MIDI export cancelled.');
+        }
+      } else {
+        const { downloadMidiBlob } = await import('../lib/midi-io.js');
+        downloadMidiBlob(result.data, fileName);
+        setExportStatus(`Downloaded MIDI: ${fileName}`);
+      }
+    } catch (e) {
+      setExportStatus(e instanceof Error ? e.message : 'MIDI export failed');
+    }
+  }, [bridge, project]);
+
   const exportMixdown = useCallback(
     async (bitDepth: 16 | 24 = 16) => {
       if (!license?.canExport) {
@@ -341,6 +414,10 @@ export function useDawSession() {
     setStatus,
     exportStatus,
     exportMixdown,
+    exportMidi,
+    pickAndImportMidi,
+    importMidi,
+    importMidiFromFile,
     modeRung,
     setModeRung,
     refresh,

@@ -110,6 +110,46 @@ export function registerIpcHandlers(session: DawSession): void {
     session.exportProject(options),
   );
 
+  ipcMain.handle(IPC_CHANNELS.importMidiPreview, (_e, payload: { dataBase64: string; fileName?: string }) => {
+    const fileName = payload.fileName ?? 'import.mid';
+    const bytes = base64ToUint8Array(payload.dataBase64);
+    session.importMidiPreview(bytes, USER_ACTOR, fileName);
+    return interopImportResponse(session, fileName);
+  });
+
+  ipcMain.handle(IPC_CHANNELS.exportMidi, (_e, options?: { trackIds?: string[]; smfType?: 0 | 1 }) =>
+    session.exportMidi(options),
+  );
+
+  ipcMain.handle(IPC_CHANNELS.pickMidiFile, async () => {
+    const result = await dialog.showOpenDialog({
+      filters: [{ name: 'MIDI', extensions: ['mid', 'midi'] }],
+      properties: ['openFile'],
+    });
+    if (result.canceled || !result.filePaths[0]) return null;
+    const fs = await import('node:fs/promises');
+    const buf = await fs.readFile(result.filePaths[0]);
+    const fileName = result.filePaths[0].split(/[/\\]/).pop() ?? 'import.mid';
+    return { dataBase64: buf.toString('base64'), fileName };
+  });
+
+  ipcMain.handle(
+    IPC_CHANNELS.saveMidiFile,
+    async (_e, payload: { dataBase64: string; suggestedName: string }) => {
+      const result = await dialog.showSaveDialog({
+        defaultPath: payload.suggestedName,
+        filters: [{ name: 'MIDI', extensions: ['mid'] }],
+      });
+      if (result.canceled || !result.filePath) {
+        return { saved: false };
+      }
+      const buf = Buffer.from(payload.dataBase64, 'base64');
+      await writeFile(result.filePath, buf);
+      const fileName = result.filePath.split(/[/\\]/).pop() ?? payload.suggestedName;
+      return { saved: true, filePath: result.filePath, fileName };
+    },
+  );
+
   ipcMain.handle(
     IPC_CHANNELS.saveMixdown,
     async (_e, payload: { dataBase64: string; suggestedName: string }) => {

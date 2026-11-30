@@ -29,6 +29,10 @@ export const IPC_CHANNELS = {
   saveMixdown: 'daw:saveMixdown',
   renderPlaybackBuffer: 'daw:renderPlaybackBuffer',
   getRenderEngineInfo: 'daw:getRenderEngineInfo',
+  importMidiPreview: 'daw:importMidiPreview',
+  exportMidi: 'daw:exportMidi',
+  saveMidiFile: 'daw:saveMidiFile',
+  pickMidiFile: 'daw:pickMidiFile',
   interopPickAndImport: 'interop:pickAndImport',
   interopImportBytes: 'interop:importBytes',
   interopImportPath: 'interop:importPath',
@@ -117,6 +121,18 @@ export interface IpcApi {
     options?: RenderPlaybackBufferOptions,
   ): Promise<RenderPlaybackBufferResult>;
   getRenderEngineInfo(): Promise<{ engineAvailable: boolean; stub: boolean; kind: string }>;
+  importMidiPreview(payload: {
+    dataBase64: string;
+    fileName?: string;
+  }): Promise<InteropImportResult>;
+  exportMidi(options?: { trackIds?: string[]; smfType?: 0 | 1 }): Promise<{
+    format: 'mid';
+    byteLength: number;
+    smfType: 0 | 1;
+    data: string;
+  }>;
+  pickMidiFile(): Promise<{ dataBase64: string; fileName: string } | null>;
+  saveMidiFile(payload: { dataBase64: string; suggestedName: string }): Promise<SaveMixdownResult>;
   interopPickAndImport(): Promise<InteropImportResult | { canceled: true }>;
   interopImportBytes(payload: {
     fileName: string;

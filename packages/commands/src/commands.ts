@@ -38,7 +38,9 @@ export type CommandName =
   | 'record_session_to_arrangement'
   | 'export_project'
   | 'import_file'
-  | 'export_file';
+  | 'export_file'
+  | 'import_midi'
+  | 'export_midi';
 
 export interface CommandEnvelope<T extends CommandName = CommandName> {
   type: T;
@@ -242,6 +244,16 @@ export interface ExportFilePayload {
   fileName: string;
 }
 
+export interface ImportMidiPayload {
+  dataBase64: string;
+  fileName?: string;
+}
+
+export interface ExportMidiPayload {
+  trackIds?: string[];
+  smfType?: 0 | 1;
+}
+
 export interface CommandPayloadMap {
   create_project: CreateProjectPayload;
   create_track: CreateTrackPayload;
@@ -281,6 +293,8 @@ export interface CommandPayloadMap {
   export_project: ExportProjectPayload;
   import_file: ImportFilePayload;
   export_file: ExportFilePayload;
+  import_midi: ImportMidiPayload;
+  export_midi: ExportMidiPayload;
 }
 
 export type Command = {
@@ -327,6 +341,8 @@ export function isCommandName(value: string): value is CommandName {
     'export_project',
     'import_file',
     'export_file',
+    'import_midi',
+    'export_midi',
   ];
   return names.includes(value as CommandName);
 }

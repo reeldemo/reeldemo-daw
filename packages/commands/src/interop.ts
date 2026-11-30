@@ -8,12 +8,15 @@ import {
   projectToInterop,
   type ImportReport,
 } from '@reeldemo/interop-core';
+import { registerMidiInterop } from '@reeldemo/interop-midi';
 
 import { computeAiDiff, type AiDiff } from './ai-diff.js';
 import type { CommandBusState } from './bus.js';
 import { getProject } from './bus.js';
 import { createActivityEntry } from './activity.js';
 import type { Command } from './commands.js';
+
+registerMidiInterop(getInteropRegistry());
 
 export interface InteropFileExportResult {
   fileName: string;
