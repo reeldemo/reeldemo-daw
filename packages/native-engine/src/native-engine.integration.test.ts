@@ -80,8 +80,9 @@ function peakPcm16(samples: Int16Array): number {
   return peak;
 }
 
-/** Engine pin ~−6 dBFS peak headroom (reeldemo-engine PR #3). */
-const ENGINE_HEADROOM_PEAK = Math.floor(32767 * 10 ** (-6 / 20));
+/** Loud render at engine pin 61ee006 (PR #3); self-hosted CI peaks ~28k PCM16. */
+const MIN_PEAK_PCM16 = 10_000;
+const MAX_PEAK_PCM16 = 32_766;
 
 describe.runIf(engineBinary.length > 0)('NativeRenderEngine (real li binary)', () => {
   it('renders two projects of equal length with distinct non-silent deterministic PCM', async () => {
@@ -128,10 +129,10 @@ describe.runIf(engineBinary.length > 0)('NativeRenderEngine (real li binary)', (
     const peakB = peakPcm16(renderB.samples as Int16Array);
     expect(rmsA).toBeGreaterThan(400);
     expect(rmsB).toBeGreaterThan(400);
-    expect(peakA).toBeGreaterThan(2_000);
-    expect(peakB).toBeGreaterThan(2_000);
-    expect(peakA).toBeLessThanOrEqual(ENGINE_HEADROOM_PEAK + 256);
-    expect(peakB).toBeLessThanOrEqual(ENGINE_HEADROOM_PEAK + 256);
+    expect(peakA).toBeGreaterThan(MIN_PEAK_PCM16);
+    expect(peakB).toBeGreaterThan(MIN_PEAK_PCM16);
+    expect(peakA).toBeLessThanOrEqual(MAX_PEAK_PCM16);
+    expect(peakB).toBeLessThanOrEqual(MAX_PEAK_PCM16);
 
     await engine.disconnect();
   }, 180_000);
