@@ -2,6 +2,7 @@ import { defineWorkspace } from 'vitest/config';
 
 export default defineWorkspace([
   'packages/core/vitest.config.ts',
+  'packages/ai-provider/vitest.config.ts',
   'packages/engine-protocol/vitest.config.ts',
   'packages/native-engine/vitest.config.ts',
   'packages/commands/vitest.config.ts',

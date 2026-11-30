@@ -5,6 +5,7 @@ export * from './ai-diff.js';
 export * from './activity.js';
 export * from './config.js';
 export * from './jobs.js';
+export * from './ai-provider-jobs.js';
 export * from './stub-ai-generator.js';
 export * from './session.js';
 export { DEFAULT_BUS_CONFIG } from './config.js';
