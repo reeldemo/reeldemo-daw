@@ -33,13 +33,14 @@ jobs:
           ENGINE_GIT_URL: ${{ secrets.REELDEMO_ENGINE_GIT_URL }}
         run: |
           set -euo pipefail
-          if [ -z "${ENGINE_GIT_URL}" ]; then
-            echo "REELDEMO_ENGINE_GIT_URL repository secret is required to clone reeldemo-engine." >&2
-            exit 1
-          fi
           mkdir -p vendor
           rm -rf vendor/reeldemo-engine
-          git clone "${ENGINE_GIT_URL}" vendor/reeldemo-engine
+          if [ -n "${ENGINE_GIT_URL}" ]; then
+            git clone "${ENGINE_GIT_URL}" vendor/reeldemo-engine
+          else
+            GIT_SSH_COMMAND="ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new" \
+              git clone git@github.com:reeldemo/reeldemo-engine.git vendor/reeldemo-engine
+          fi
           git -C vendor/reeldemo-engine checkout "${{ env.ENGINE_SHA }}"
           git -C vendor/reeldemo-engine rev-parse HEAD
 
