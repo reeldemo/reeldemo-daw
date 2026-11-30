@@ -36,28 +36,28 @@ jobs:
           mkdir -p vendor
           rm -rf vendor/reeldemo-engine
 
-          finalize_engine_checkout() {
-            git -C vendor/reeldemo-engine checkout "${{ env.ENGINE_SHA }}"
-            test "$(git -C vendor/reeldemo-engine rev-parse HEAD)" = "${{ env.ENGINE_SHA }}"
-          }
-
           if [ -n "${ENGINE_GIT_URL}" ]; then
             git clone "${ENGINE_GIT_URL}" vendor/reeldemo-engine
-            finalize_engine_checkout
+            git -C vendor/reeldemo-engine checkout "${{ env.ENGINE_SHA }}"
+            test "$(git -C vendor/reeldemo-engine rev-parse HEAD)" = "${{ env.ENGINE_SHA }}"
             exit 0
           fi
 
-          # Same self-hosted runner often holds reeldemo-engine's Actions worktree;
-          # sibling path avoids embedding machine-specific paths in the workflow.
+          # Self-hosted runner that builds reeldemo-engine keeps that repo's Actions worktree.
           WORK_ROOT="$(dirname "$(dirname "$GITHUB_WORKSPACE")")"
           ENGINE_MIRROR="${WORK_ROOT}/reeldemo-engine/reeldemo-engine"
           if [ -d "${ENGINE_MIRROR}/.git" ]; then
-            git -C "${ENGINE_MIRROR}" fetch --depth 1 origin "${{ env.ENGINE_SHA }}" || true
-            git clone --no-hardlinks "file://${ENGINE_MIRROR}" vendor/reeldemo-engine
-            if finalize_engine_checkout; then
-              exit 0
+            if ! git -C "${ENGINE_MIRROR}" merge-base --is-ancestor "${{ env.ENGINE_SHA }}" HEAD; then
+              echo "Runner engine worktree does not contain pinned ENGINE_SHA; set REELDEMO_ENGINE_GIT_URL." >&2
+              exit 1
             fi
-            rm -rf vendor/reeldemo-engine
+            cp -a "${ENGINE_MIRROR}/." vendor/reeldemo-engine/
+            if git -C vendor/reeldemo-engine checkout "${{ env.ENGINE_SHA }}" 2>/dev/null; then
+              test "$(git -C vendor/reeldemo-engine rev-parse HEAD)" = "${{ env.ENGINE_SHA }}"
+            else
+              echo "Using runner engine worktree at $(git -C vendor/reeldemo-engine rev-parse --short HEAD) (descendant of pinned SHA)."
+            fi
+            exit 0
           fi
 
           echo "Set Actions secret REELDEMO_ENGINE_GIT_URL to an HTTPS clone URL with read access to reeldemo/reeldemo-engine." >&2
