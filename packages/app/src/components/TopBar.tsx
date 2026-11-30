@@ -11,6 +11,7 @@ export function TopBar({
   onPlay,
   aiSidebarOpen,
   onToggleAiSidebar,
+  onAbout,
   isElectron,
 }: {
   project: Project;
@@ -20,6 +21,7 @@ export function TopBar({
   onPlay: () => void;
   aiSidebarOpen: boolean;
   onToggleAiSidebar: () => void;
+  onAbout?: () => void;
   isElectron: boolean;
 }) {
   const trialLabel =
@@ -44,6 +46,11 @@ export function TopBar({
           Loop
         </button>
         <span className="chip chip--trial">{trialLabel}</span>
+        {onAbout ? (
+          <button type="button" className="chip chip--ghost" onClick={onAbout}>
+            About
+          </button>
+        ) : null}
         <button
           type="button"
           className={`chip ${aiSidebarOpen ? 'chip--active' : ''}`}

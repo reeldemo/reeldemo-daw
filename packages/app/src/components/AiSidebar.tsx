@@ -1,4 +1,16 @@
-export function AiSidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function AiSidebar({
+  open,
+  onClose,
+  engineLabel,
+  showMinimaxCredit,
+  jobMessage,
+}: {
+  open: boolean;
+  onClose: () => void;
+  engineLabel?: string;
+  showMinimaxCredit?: boolean;
+  jobMessage?: string;
+}) {
   if (!open) return null;
 
   return (
@@ -16,10 +28,14 @@ export function AiSidebar({ open, onClose }: { open: boolean; onClose: () => voi
         </div>
         <div className="ai-sidebar__msg">
           <span className="muted">AI</span>
-          <p>Built-in stub composer — lands as editable drums + bass clips on the timeline.</p>
+          <p>
+            {jobMessage ??
+              'Symbolic sketch → AI Diff. Accept all, per-item review, or discard.'}
+          </p>
         </div>
       </div>
-      <p className="muted ai-sidebar__engine">Engine: built-in offline (Python pipeline later)</p>
+      <p className="muted ai-sidebar__engine">Engine: {engineLabel ?? 'configured at runtime'}</p>
+      {showMinimaxCredit ? <p className="ai-credit">Built with MiniMax M3.1-Flash</p> : null}
     </aside>
   );
 }

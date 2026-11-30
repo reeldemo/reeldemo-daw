@@ -23,6 +23,7 @@ export function PromptBar({
   onChipsChange,
   onGenerate,
   aiLocked,
+  offlineDemo,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -32,6 +33,7 @@ export function PromptBar({
   onChipsChange: (c: PromptChips) => void;
   onGenerate: () => void;
   aiLocked: boolean;
+  offlineDemo?: boolean;
 }) {
   return (
     <section className="prompt-bar" aria-label="Prompt bar">
@@ -99,6 +101,7 @@ export function PromptBar({
         disabled={aiLocked}
       >
         Generate
+        {offlineDemo ? <span className="ai-offline-badge">Offline demo</span> : null}
       </button>
     </section>
   );

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { AboutDialog } from './components/AboutDialog.js';
+
 import type { Clip } from '@reeldemo/core';
 
 import { ActivityLane } from './components/ActivityLane.js';
@@ -25,6 +27,7 @@ export function Shell() {
   const [showOnboarding, setShowOnboarding] = useState(true);
   const [reviewMode, setReviewMode] = useState(false);
   const [selectedDiffItems, setSelectedDiffItems] = useState<Set<number>>(new Set());
+  const [aboutOpen, setAboutOpen] = useState(false);
 
   if (!session.project || !session.license) {
     return (
@@ -81,6 +84,7 @@ export function Shell() {
         onPlay={() => void session.playPreview()}
         aiSidebarOpen={aiSidebarOpen}
         onToggleAiSidebar={() => setAiSidebarOpen((v) => !v)}
+        onAbout={() => setAboutOpen(true)}
         isElectron={session.bridge.isElectron}
       />
 
@@ -97,6 +101,7 @@ export function Shell() {
         onChipsChange={setChips}
         onGenerate={() => void session.runAiGeneration(prompt)}
         aiLocked={!session.license.canUseAiGeneration}
+        offlineDemo={!session.aiProvider?.configured}
       />
 
       {session.status ? (
@@ -156,10 +161,21 @@ export function Shell() {
           onExportMixdown={() => void session.exportMixdown()}
           exportStatus={session.exportStatus}
         />
-        <AiSidebar open={aiSidebarOpen} onClose={() => setAiSidebarOpen(false)} />
+        <AiSidebar
+          open={aiSidebarOpen}
+          onClose={() => setAiSidebarOpen(false)}
+          engineLabel={session.engineLabel}
+          showMinimaxCredit={session.aiProvider?.showMinimaxCredit}
+          jobMessage={session.aiJobMessage}
+        />
       </div>
 
       <ActivityLane entries={session.activity} onUndo={() => void session.undoLast()} />
+      <AboutDialog
+        open={aboutOpen}
+        onClose={() => setAboutOpen(false)}
+        showMinimaxCredit={session.aiProvider?.showMinimaxCredit ?? false}
+      />
     </div>
   );
 }

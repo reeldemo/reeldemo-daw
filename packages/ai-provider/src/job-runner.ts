@@ -27,6 +27,7 @@ export interface SketchJobRequest {
   prompt: string;
   context?: SketchContext;
   generateOptions?: GenerateSketchOptions;
+  onComplete?: (result: SketchResult | undefined, error: string | undefined) => void;
 }
 
 export const AI_SKETCH_JOB_KIND = 'ai.generate_sketch';
@@ -66,6 +67,9 @@ async function runSketchJob(
     const result: SketchResult = await generateSketch(request.prompt, request.context, {
       ...request.generateOptions,
       signal: abort.signal,
+      onProgress: (progress, message) => {
+        store.updateJob(jobId, { progress, message });
+      },
     });
 
     const after = store.getJob(jobId);
@@ -77,6 +81,7 @@ async function runSketchJob(
       message: 'Sketch ready',
       result,
     });
+    request.onComplete?.(result, undefined);
   } catch (err) {
     const after = store.getJob(jobId);
     if (after?.status === 'cancelled') return;
@@ -87,6 +92,7 @@ async function runSketchJob(
       error: message,
       message: 'Sketch generation failed',
     });
+    request.onComplete?.(undefined, message);
   } finally {
     clearInterval(poll);
   }

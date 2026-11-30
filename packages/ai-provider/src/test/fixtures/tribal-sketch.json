@@ -1,0 +1,49 @@
+{
+  "summary": "Dark tribal techno groove with rolling hats",
+  "tempo": 128,
+  "key": "A",
+  "mode": "phrygian",
+  "tracks": [
+    {
+      "id": "trk_drums",
+      "name": "Drums",
+      "type": "drums",
+      "presetId": "drums.basic",
+      "color": "#3f595b"
+    },
+    {
+      "id": "trk_bass",
+      "name": "Bass",
+      "type": "bass",
+      "presetId": "bass.basic",
+      "color": "#71717a"
+    }
+  ],
+  "clips": [
+    {
+      "id": "clp_drums",
+      "name": "Tribal drums",
+      "kind": "midi",
+      "trackId": "trk_drums",
+      "startBeat": 0,
+      "lengthBeats": 16,
+      "notes": [
+        { "pitch": 36, "startBeat": 0, "durationBeats": 0.1, "velocity": 120 },
+        { "pitch": 42, "startBeat": 0.5, "durationBeats": 0.05, "velocity": 90 },
+        { "pitch": 39, "startBeat": 1.5, "durationBeats": 0.12, "velocity": 106 }
+      ]
+    },
+    {
+      "id": "clp_bass",
+      "name": "Bass",
+      "kind": "midi",
+      "trackId": "trk_bass",
+      "startBeat": 0,
+      "lengthBeats": 16,
+      "notes": [
+        { "pitch": 45, "startBeat": 0, "durationBeats": 2, "velocity": 90 },
+        { "pitch": 52, "startBeat": 2, "durationBeats": 1.5, "velocity": 85 }
+      ]
+    }
+  ]
+}

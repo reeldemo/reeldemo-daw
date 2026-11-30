@@ -56,6 +56,16 @@ export function registerIpcHandlers(session: DawSession): void {
     };
   });
 
+  ipcMain.handle(
+    IPC_CHANNELS.runAiGeneration,
+    (_e, prompt: string, options?: Parameters<DawSession['runAiGeneration']>[2]) => {
+      const start = session.runAiGeneration(prompt, AI_ACTOR, options);
+      return { jobId: start.job.id, mode: start.mode === 'client' ? 'client' : 'offline' };
+    },
+  );
+
+  ipcMain.handle(IPC_CHANNELS.getAiProviderInfo, () => session.getAiProviderInfo());
+
   ipcMain.handle(IPC_CHANNELS.getLicense, () => {
     const snap = session.license.snapshot();
     return {

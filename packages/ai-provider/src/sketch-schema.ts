@@ -21,11 +21,15 @@ export const sketchTrackSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   color: z.string().min(1),
+  type: z.enum(['synth', 'drums', 'bass']).optional(),
+  presetId: z.enum(['synth.basic', 'drums.basic', 'bass.basic']).optional(),
 });
 
 export const sketchResultSchema = z.object({
   summary: z.string(),
   tempo: z.number().positive().optional(),
+  key: z.string().optional(),
+  mode: z.string().optional(),
   tracks: z.array(sketchTrackSchema),
   clips: z.array(sketchClipSchema),
   notes: z.string().optional(),
@@ -36,10 +40,11 @@ export type SketchClip = z.infer<typeof sketchClipSchema>;
 export type SketchTrack = z.infer<typeof sketchTrackSchema>;
 export type SketchResult = z.infer<typeof sketchResultSchema>;
 
-/** Context passed into sketch generation (project snapshot hints). */
 export const sketchContextSchema = z.object({
   projectName: z.string().optional(),
   tempo: z.number().positive().optional(),
+  key: z.string().optional(),
+  mode: z.string().optional(),
   timeSignature: z
     .object({
       numerator: z.number().int().positive(),
@@ -47,10 +52,34 @@ export const sketchContextSchema = z.object({
     })
     .optional(),
   trackNames: z.array(z.string()).optional(),
+  existingTracks: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        type: z.enum(['synth', 'drums', 'bass']).optional(),
+      }),
+    )
+    .optional(),
+  selectedTrackId: z.string().optional(),
+  selectedClipId: z.string().optional(),
+  selectionStartBeat: z.number().nonnegative().optional(),
+  selectionEndBeat: z.number().nonnegative().optional(),
+  extendFromBeat: z.number().nonnegative().optional(),
 });
 
 export type SketchContext = z.infer<typeof sketchContextSchema>;
 
 export function parseSketchResult(data: unknown): SketchResult {
   return sketchResultSchema.parse(data);
+}
+
+export class SketchValidationError extends Error {
+  constructor(
+    message: string,
+    readonly zodMessage: string,
+  ) {
+    super(message);
+    this.name = 'SketchValidationError';
+  }
 }

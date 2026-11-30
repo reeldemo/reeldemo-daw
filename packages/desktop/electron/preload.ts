@@ -15,6 +15,9 @@ const api: IpcApi = {
   rejectAiDiff: () => ipcRenderer.invoke(IPC_CHANNELS.rejectAiDiff),
   getActivity: () => ipcRenderer.invoke(IPC_CHANNELS.getActivity),
   runStubAiGeneration: (prompt) => ipcRenderer.invoke(IPC_CHANNELS.runStubAiGeneration, prompt),
+  runAiGeneration: (prompt, options) =>
+    ipcRenderer.invoke(IPC_CHANNELS.runAiGeneration, prompt, options),
+  getAiProviderInfo: () => ipcRenderer.invoke(IPC_CHANNELS.getAiProviderInfo),
   getConfig: () => ipcRenderer.invoke(IPC_CHANNELS.getConfig),
   setAiApplyMode: (mode) => ipcRenderer.invoke(IPC_CHANNELS.setAiApplyMode, mode),
   getLicense: () => ipcRenderer.invoke(IPC_CHANNELS.getLicense),

@@ -23,6 +23,15 @@ const AI_ACTOR = {
 
 let browserSession: DawSession | null = null;
 
+function browserAiEnv(): Record<string, string | undefined> {
+  const env = import.meta.env as Record<string, string | undefined>;
+  return {
+    REELDEMO_AI_BASE_URL: env.VITE_REELDEMO_AI_BASE_URL,
+    REELDEMO_AI_MODEL: env.VITE_REELDEMO_AI_MODEL,
+    REELDEMO_AI_API_KEY: env.VITE_REELDEMO_AI_API_KEY,
+  };
+}
+
 function getBrowserSession(): DawSession {
   if (!browserSession) {
     browserSession = new DawSession(undefined, { license: new StubLicenseGate() });
@@ -64,6 +73,11 @@ function wrapSession(session: DawSession, isElectron: boolean): DawBridge {
         blocked: result.blocked ?? false,
       };
     },
+    runAiGeneration: async (prompt, options) => {
+      const start = session.runAiGeneration(prompt, AI_ACTOR, { ...options, env: browserAiEnv() });
+      return { jobId: start.job.id, mode: start.mode === 'client' ? 'client' : 'offline' };
+    },
+    getAiProviderInfo: () => Promise.resolve(session.getAiProviderInfo(browserAiEnv())),
     getConfig: () => Promise.resolve(session.getConfig()),
     setAiApplyMode: async (mode) => {
       session.setAiApplyMode(mode);

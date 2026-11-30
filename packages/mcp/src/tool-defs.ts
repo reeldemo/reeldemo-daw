@@ -276,6 +276,23 @@ export const QUERY_TOOLS: McpToolDef[] = [
 
 export const JOB_TOOLS: McpToolDef[] = [
   {
+    name: 'generate',
+    command: 'create_track',
+    description:
+      'Long-running symbolic AI generation (same as UI Generate). Returns job_id; poll get_job.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        prompt: { type: 'string' },
+        selected_track_id: { type: 'string' },
+        selected_clip_id: { type: 'string' },
+        selection_start_beat: { type: 'number' },
+        selection_end_beat: { type: 'number' },
+      },
+      required: ['prompt'],
+    },
+  },
+  {
     name: 'get_job',
     command: 'create_track',
     description: 'Get long-running job status by job_id (stub).',

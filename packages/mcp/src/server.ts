@@ -58,6 +58,53 @@ export function createMcpServer(session: DawSession): Server {
       };
     }
 
+    if (name === 'generate') {
+      const prompt = String(args.prompt ?? '');
+      if (!prompt.trim()) {
+        return {
+          content: [{ type: 'text', text: JSON.stringify({ error: 'prompt_required' }) }],
+          isError: true,
+        };
+      }
+      try {
+        const start = session.runAiGeneration(
+          prompt,
+          {
+            kind: 'agent',
+            id: agentId,
+            displayName: agentId,
+          },
+          {
+            selectedTrackId: typeof args.selected_track_id === 'string' ? args.selected_track_id : undefined,
+            selectedClipId: typeof args.selected_clip_id === 'string' ? args.selected_clip_id : undefined,
+            selectionStartBeat:
+              typeof args.selection_start_beat === 'number' ? args.selection_start_beat : undefined,
+            selectionEndBeat:
+              typeof args.selection_end_beat === 'number' ? args.selection_end_beat : undefined,
+          },
+        );
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                ok: true,
+                job_id: start.job.id,
+                mode: start.mode,
+                pendingAiDiff: session.getPendingAiDiff()?.id ?? null,
+              }),
+            },
+          ],
+        };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        return {
+          content: [{ type: 'text', text: JSON.stringify({ error: message }) }],
+          isError: true,
+        };
+      }
+    }
+
     if (name === 'get_job') {
       const job = session.getJob(String(args.job_id));
       return {

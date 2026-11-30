@@ -5,3 +5,5 @@ export * from './errors.js';
 export * from './sketch-schema.js';
 export * from './generate-sketch.js';
 export * from './job-runner.js';
+export * from './env-config.js';
+export * from './minimax.js';

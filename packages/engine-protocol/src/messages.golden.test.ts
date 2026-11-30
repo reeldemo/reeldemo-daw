@@ -1,4 +1,10 @@
-import { createEmptyProject, addTrack, addClip, createId } from '@reeldemo/core';
+import {
+  createEmptyProject,
+  addTrack,
+  addClip,
+  createId,
+  defaultTrackFields,
+} from '@reeldemo/core';
 import { describe, expect, it } from 'vitest';
 
 import { MessageType } from './constants.js';
@@ -42,6 +48,7 @@ describe('engine protocol golden vectors', () => {
       muted: false,
       solo: false,
       volume: 0.8,
+      ...defaultTrackFields('AI Lead', 'synth'),
     });
     addClip(project, {
       id: 'clip-1',
