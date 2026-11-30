@@ -22,6 +22,7 @@ const api: IpcApi = {
   createJob: (kind) => ipcRenderer.invoke(IPC_CHANNELS.createJob, kind),
   getJob: (id) => ipcRenderer.invoke(IPC_CHANNELS.getJob, id),
   cancelJob: (id) => ipcRenderer.invoke(IPC_CHANNELS.cancelJob, id),
+  exportProject: () => ipcRenderer.invoke(IPC_CHANNELS.exportProject),
 };
 
 contextBridge.exposeInMainWorld('reeldemoDaw', {

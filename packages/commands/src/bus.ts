@@ -73,6 +73,8 @@ function summarizeCommand(cmd: Command): string {
       return `create project "${cmd.payload.name}"`;
     case 'rename_project':
       return `rename project "${cmd.payload.name}"`;
+    case 'export_project':
+      return 'export project WAV';
     case 'set_track_mute':
       return `mute track ${cmd.payload.trackId}=${cmd.payload.muted}`;
     case 'set_track_volume':
@@ -239,4 +241,5 @@ export const COMMAND_NAMES: CommandName[] = [
   'stop_session_clip',
   'stop_all_session',
   'record_session_to_arrangement',
+  'export_project',
 ];

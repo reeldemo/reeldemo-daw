@@ -83,6 +83,23 @@ export function createMcpServer(session: DawSession): Server {
     } as unknown as Command;
 
     try {
+      if (name === 'export_project') {
+        const result = await session.exportProject();
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                ok: true,
+                format: result.format,
+                byteLength: result.byteLength,
+                stub: result.stub,
+                message: result.message,
+              }),
+            },
+          ],
+        };
+      }
       session.dispatchBatch([cmd]);
       const project = session.getProject();
       const pending = session.getPendingAiDiff();

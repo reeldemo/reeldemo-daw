@@ -168,6 +168,13 @@ importers:
         version: 2.1.9(@types/node@22.20.7)(jsdom@25.0.1)
 
   packages/python-engine:
+    dependencies:
+      '@reeldemo/audio':
+        specifier: workspace:*
+        version: link:../audio
+      '@reeldemo/core':
+        specifier: workspace:*
+        version: link:../core
     devDependencies:
       vitest:
         specifier: ^2.1.8

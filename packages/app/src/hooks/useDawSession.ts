@@ -23,6 +23,7 @@ export function useDawSession() {
   const [license, setLicense] = useState<LicenseUi | null>(null);
   const [config, setConfig] = useState<BusConfig | null>(null);
   const [status, setStatus] = useState('');
+  const [exportStatus, setExportStatus] = useState('');
   const [modeRung, setModeRung] = useState<ModeRung>('arrange');
 
   const refresh = useCallback(async () => {
@@ -115,6 +116,21 @@ export function useDawSession() {
     [bridge, refresh],
   );
 
+  const exportMixdown = useCallback(async () => {
+    if (!license?.canExport) {
+      setExportStatus('Export is locked after trial.');
+      return;
+    }
+    try {
+      setExportStatus('Rendering WAV…');
+      const result = await bridge.exportProject();
+      await refresh();
+      setExportStatus(`WAV ready (${Math.round(result.byteLength / 1024)} KB, stub preview).`);
+    } catch (e) {
+      setExportStatus(e instanceof Error ? e.message : 'Export failed');
+    }
+  }, [bridge, license?.canExport, refresh]);
+
   const playPreview = useCallback(async () => {
     if (!project) return;
     const engine = new WebAudioPreviewEngine();
@@ -136,6 +152,8 @@ export function useDawSession() {
     config,
     status,
     setStatus,
+    exportStatus,
+    exportMixdown,
     modeRung,
     setModeRung,
     refresh,

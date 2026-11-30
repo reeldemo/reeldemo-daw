@@ -16,6 +16,8 @@ export function Inspector({
   onDetailViewChange,
   detailPane,
   canExport,
+  onExportMixdown,
+  exportStatus,
 }: {
   project: Project;
   modeRung: ModeRung;
@@ -24,6 +26,8 @@ export function Inspector({
   onDetailViewChange: (v: DetailView) => void;
   detailPane: ReactNode;
   canExport: boolean;
+  onExportMixdown: () => void;
+  exportStatus?: string;
 }) {
   return (
     <aside className="inspector" aria-label="Inspector">
@@ -61,8 +65,13 @@ export function Inspector({
       </section>
       <section className="inspector__export">
         <h3 className="muted">Export</h3>
-        <button type="button" className="btn btn--ghost btn--sm" disabled={!canExport}>
-          Mixdown
+        <button
+          type="button"
+          className="btn btn--ghost btn--sm"
+          disabled={!canExport}
+          onClick={onExportMixdown}
+        >
+          Mixdown (WAV)
         </button>
         <button type="button" className="btn btn--ghost btn--sm" disabled={!canExport}>
           Stems
@@ -70,6 +79,7 @@ export function Inspector({
         <button type="button" className="btn btn--ghost btn--sm" disabled={!canExport}>
           MIDI
         </button>
+        {exportStatus ? <p className="muted">{exportStatus}</p> : null}
         {!canExport ? (
           <p className="muted">Export locks after trial — editing stays free.</p>
         ) : null}

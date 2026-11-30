@@ -143,6 +143,8 @@ export function Shell() {
           onDetailViewChange={setDetailView}
           detailPane={detailPane}
           canExport={session.license.canExport}
+          onExportMixdown={() => void session.exportMixdown()}
+          exportStatus={session.exportStatus}
         />
         <AiSidebar open={aiSidebarOpen} onClose={() => setAiSidebarOpen(false)} />
       </div>

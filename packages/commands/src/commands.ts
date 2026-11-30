@@ -22,7 +22,8 @@ export type CommandName =
   | 'launch_scene'
   | 'stop_session_clip'
   | 'stop_all_session'
-  | 'record_session_to_arrangement';
+  | 'record_session_to_arrangement'
+  | 'export_project';
 
 export interface CommandEnvelope<T extends CommandName = CommandName> {
   type: T;
@@ -143,6 +144,10 @@ export interface RecordSessionToArrangementPayload {
   startBeat?: number;
 }
 
+export interface ExportProjectPayload {
+  format: 'wav';
+}
+
 export interface CommandPayloadMap {
   create_project: CreateProjectPayload;
   create_track: CreateTrackPayload;
@@ -166,6 +171,7 @@ export interface CommandPayloadMap {
   stop_session_clip: StopSessionClipPayload;
   stop_all_session: Record<string, never>;
   record_session_to_arrangement: RecordSessionToArrangementPayload;
+  export_project: ExportProjectPayload;
 }
 
 export type Command = {
@@ -196,6 +202,7 @@ export function isCommandName(value: string): value is CommandName {
     'stop_session_clip',
     'stop_all_session',
     'record_session_to_arrangement',
+    'export_project',
   ];
   return names.includes(value as CommandName);
 }
