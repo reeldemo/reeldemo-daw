@@ -85,8 +85,8 @@ describe('exportDawproject', () => {
     const result = await exportDawproject({ project: fixtureProject() });
 
     expect(result.bytes.byteLength).toBeGreaterThan(200);
-    validateXmlAgainstXsdIfAvailable(result.projectXml, PROJECT_XSD);
-    validateXmlAgainstXsdIfAvailable(result.metadataXml, METADATA_XSD);
+    await validateXmlAgainstXsdIfAvailable(result.projectXml, PROJECT_XSD);
+    await validateXmlAgainstXsdIfAvailable(result.metadataXml, METADATA_XSD);
 
     const files = unzipSync(result.bytes);
     expect(files['project.xml']).toBeTruthy();
@@ -104,7 +104,7 @@ describe('exportDawproject', () => {
     addMarker(project, { name: 'Drop', positionBeat: 8 });
 
     const result = await exportDawproject({ project });
-    validateXmlAgainstXsdIfAvailable(result.projectXml, PROJECT_XSD);
+    await validateXmlAgainstXsdIfAvailable(result.projectXml, PROJECT_XSD);
     expect(result.projectXml).toContain('value="140"');
     expect(result.projectXml).toContain('name="Drop"');
   });
@@ -144,7 +144,7 @@ describe('exportDawproject', () => {
       },
     });
 
-    validateXmlAgainstXsdIfAvailable(result.projectXml, PROJECT_XSD);
+    await validateXmlAgainstXsdIfAvailable(result.projectXml, PROJECT_XSD);
     const files = unzipSync(result.bytes);
     expect(files['media/white-glasses.wav']).toBeTruthy();
     expect(result.report.mapped.some((m) => m.startsWith('embedded audio'))).toBe(true);
