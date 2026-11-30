@@ -8,3 +8,4 @@ packages/app/dist
 .env
 .env.**.tsbuildinfo
 *.tsbuildinfo
+packages/app/test-results/

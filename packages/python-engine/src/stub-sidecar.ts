@@ -1,5 +1,5 @@
 import { renderProjectWavStub } from '@reeldemo/audio';
-import { parseProject, type Project } from '@reeldemo/core';
+import { parseProject, uint8ArrayToBase64, type Project } from '@reeldemo/core';
 
 import type { ExportWavResult, PythonEngineHealth, PythonEngineSidecar } from './types.js';
 
@@ -20,7 +20,7 @@ export class StubPythonEngineSidecar implements PythonEngineSidecar {
   async exportWav(projectJson: string): Promise<ExportWavResult & { data?: string }> {
     const project = parseProject(projectJson) as Project;
     const wav = renderProjectWavStub(project);
-    const data = Buffer.from(wav).toString('base64');
+    const data = uint8ArrayToBase64(wav);
     return {
       format: 'wav',
       byteLength: wav.byteLength,

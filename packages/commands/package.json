@@ -16,7 +16,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "dependencies": {
     "@reeldemo/core": "workspace:*",
     "@reeldemo/python-engine": "workspace:*"

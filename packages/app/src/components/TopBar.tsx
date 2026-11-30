@@ -52,7 +52,9 @@ export function TopBar({
         >
           AI
         </button>
-        {!isElectron ? <span className="chip chip--ghost">Dev web</span> : null}
+        {!isElectron && import.meta.env?.DEV ? (
+          <span className="chip chip--ghost">Dev web</span>
+        ) : null}
       </div>
     </header>
   );

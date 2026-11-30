@@ -106,34 +106,45 @@ export function Shell() {
       ) : null}
 
       <div className="workspace">
-        <div className="workspace__center">
-          <Timeline
-            project={project}
-            pendingAiDiff={session.pendingAiDiff}
-            selectedClipId={selectedClipId}
-            onSelectClip={setSelectedClipId}
-          />
-          <AiDiffPanel
-            diff={session.pendingAiDiff}
-            directApply={directApply}
-            onDirectApplyChange={(v) => void session.setDirectApply(v)}
-            onAcceptAll={() => void session.acceptAiDiff()}
-            onAcceptSelected={() => void session.applyAiDiffItems([...selectedDiffItems])}
-            onDiscard={() => void session.rejectAiDiff()}
-            onApplyItem={(index) => void session.applyAiDiffItems([index])}
-            onDiscardItem={(index) => void session.discardAiDiffItems([index])}
-            reviewMode={reviewMode}
-            onReviewModeChange={setReviewMode}
-            selectedItems={selectedDiffItems}
-            onToggleItem={(index) => {
-              setSelectedDiffItems((prev) => {
-                const next = new Set(prev);
-                if (next.has(index)) next.delete(index);
-                else next.add(index);
-                return next;
-              });
-            }}
-          />
+        <div className="workspace__main">
+          <div className="workspace__center">
+            <Timeline
+              project={project}
+              pendingAiDiff={session.pendingAiDiff}
+              selectedClipId={selectedClipId}
+              onSelectClip={setSelectedClipId}
+              onDispatch={(cmd) => session.dispatch(cmd)}
+            />
+            <AiDiffPanel
+              diff={session.pendingAiDiff}
+              directApply={directApply}
+              onDirectApplyChange={(v) => void session.setDirectApply(v)}
+              onAcceptAll={() => void session.acceptAiDiff()}
+              onAcceptSelected={() => void session.applyAiDiffItems([...selectedDiffItems])}
+              onDiscard={() => void session.rejectAiDiff()}
+              onApplyItem={(index) => void session.applyAiDiffItems([index])}
+              onDiscardItem={(index) => void session.discardAiDiffItems([index])}
+              onPreviewPendingOnly={() => void session.playAiDiffPreview(false)}
+              onPreviewWithArrangement={() => void session.playAiDiffPreview(true)}
+              reviewMode={reviewMode}
+              onReviewModeChange={setReviewMode}
+              selectedItems={selectedDiffItems}
+              onToggleItem={(index) => {
+                setSelectedDiffItems((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(index)) next.delete(index);
+                  else next.add(index);
+                  return next;
+                });
+              }}
+            />
+          </div>
+          <section className="workspace-editor" aria-label="Detail editor">
+            <div className="workspace-editor__head">
+              <strong>{detailView === 'piano_roll' ? 'Piano roll' : 'Clip launcher'}</strong>
+            </div>
+            <div className="workspace-editor__body">{detailPane}</div>
+          </section>
         </div>
         <Inspector
           project={project}
@@ -141,7 +152,6 @@ export function Shell() {
           selectedClip={selectedClip}
           detailView={detailView}
           onDetailViewChange={setDetailView}
-          detailPane={detailPane}
           canExport={session.license.canExport}
           onExportMixdown={() => void session.exportMixdown()}
           exportStatus={session.exportStatus}

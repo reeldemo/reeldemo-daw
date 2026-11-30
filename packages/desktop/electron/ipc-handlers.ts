@@ -1,4 +1,6 @@
-import { ipcMain } from 'electron';
+import { writeFile } from 'node:fs/promises';
+
+import { dialog, ipcMain } from 'electron';
 import type { Command } from '@reeldemo/commands';
 import { DawSession } from '@reeldemo/commands';
 import { IPC_CHANNELS } from '@reeldemo/ipc';
@@ -68,4 +70,21 @@ export function registerIpcHandlers(session: DawSession): void {
   ipcMain.handle(IPC_CHANNELS.getJob, (_e, id: string) => session.getJob(id));
   ipcMain.handle(IPC_CHANNELS.cancelJob, (_e, id: string) => session.cancelJob(id));
   ipcMain.handle(IPC_CHANNELS.exportProject, () => session.exportProject());
+
+  ipcMain.handle(
+    IPC_CHANNELS.saveMixdown,
+    async (_e, payload: { dataBase64: string; suggestedName: string }) => {
+      const result = await dialog.showSaveDialog({
+        defaultPath: payload.suggestedName,
+        filters: [{ name: 'WAV', extensions: ['wav'] }],
+      });
+      if (result.canceled || !result.filePath) {
+        return { saved: false };
+      }
+      const buf = Buffer.from(payload.dataBase64, 'base64');
+      await writeFile(result.filePath, buf);
+      const fileName = result.filePath.split(/[/\\]/).pop() ?? payload.suggestedName;
+      return { saved: true, filePath: result.filePath, fileName };
+    },
+  );
 }

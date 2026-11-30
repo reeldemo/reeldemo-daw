@@ -79,6 +79,7 @@ function wrapSession(session: DawSession, isElectron: boolean): DawBridge {
     getJob: (id) => Promise.resolve(session.getJob(id)),
     cancelJob: (id) => Promise.resolve(session.cancelJob(id)),
     exportProject: () => session.exportProject(),
+    saveMixdown: () => Promise.resolve({ saved: false }),
   };
 }
 

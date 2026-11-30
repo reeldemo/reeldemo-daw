@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { WebAudioPreviewEngine } from '@reeldemo/audio';
 import type { ActivityEntry, AiDiff, BusConfig } from '@reeldemo/commands';
-import type { Project } from '@reeldemo/core';
+import { buildAiDiffAudibleProject } from '@reeldemo/commands';
+import { mixdownFilename, type Project } from '@reeldemo/core';
 
 import { getDawBridge, type DawBridge } from '../bridge.js';
+import { downloadWavBlob, wavBytesFromExportData } from '../lib/mixdown-save.js';
 
 export type ModeRung = 'sketch' | 'beat' | 'arrange' | 'produce';
 
@@ -121,15 +123,34 @@ export function useDawSession() {
       setExportStatus('Export is locked after trial.');
       return;
     }
+    if (!project) {
+      setExportStatus('No project loaded.');
+      return;
+    }
     try {
       setExportStatus('Rendering WAV…');
       const result = await bridge.exportProject();
       await refresh();
-      setExportStatus(`WAV ready (${Math.round(result.byteLength / 1024)} KB, stub preview).`);
+      const fileName = mixdownFilename(project.name);
+      if (bridge.isElectron) {
+        const saved = await bridge.saveMixdown({
+          dataBase64: result.data,
+          suggestedName: fileName,
+        });
+        if (saved.saved && saved.fileName) {
+          setExportStatus(`Saved mixdown: ${saved.fileName}`);
+        } else {
+          setExportStatus('Mixdown export cancelled.');
+        }
+      } else {
+        const bytes = wavBytesFromExportData(result.data);
+        downloadWavBlob(bytes, fileName);
+        setExportStatus(`Downloaded mixdown: ${fileName}`);
+      }
     } catch (e) {
       setExportStatus(e instanceof Error ? e.message : 'Export failed');
     }
-  }, [bridge, license?.canExport, refresh]);
+  }, [bridge, license?.canExport, project, refresh]);
 
   const playPreview = useCallback(async () => {
     if (!project) return;
@@ -137,6 +158,21 @@ export function useDawSession() {
     await engine.playProject(project);
     setStatus('Playing Web Audio preview.');
   }, [project]);
+
+  const playAiDiffPreview = useCallback(
+    async (includeExisting: boolean) => {
+      if (!pendingAiDiff) return;
+      const previewProject = buildAiDiffAudibleProject(pendingAiDiff, includeExisting);
+      const engine = new WebAudioPreviewEngine();
+      await engine.playProject(previewProject);
+      setStatus(
+        includeExisting
+          ? 'Playing AI Diff preview with arrangement.'
+          : 'Playing pending AI clips only.',
+      );
+    },
+    [pendingAiDiff],
+  );
 
   const undoLast = useCallback(async () => {
     await bridge.undo();
@@ -165,6 +201,7 @@ export function useDawSession() {
     dispatch,
     setDirectApply,
     playPreview,
+    playAiDiffPreview,
     undoLast,
   };
 }

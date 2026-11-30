@@ -100,6 +100,17 @@ describe('session commands', () => {
     expect(project.session!.rows[0].slots[0].launchState).toBe('empty');
   });
 
+  it('set_session_slot assigns clip with undo', () => {
+    const state = createCommandBus(sessionFixture());
+    dispatch(state, {
+      type: 'set_session_slot',
+      actor: USER,
+      payload: { trackId: 'trk_1', slotIndex: 2, clipId: 'clp_hat' },
+    });
+    const row = getProject(state).session!.rows.find((r) => r.trackId === 'trk_1');
+    expect(row?.slots[2].clipId).toBe('clp_hat');
+  });
+
   it('bus undo restores session launch', () => {
     const state = createCommandBus(sessionFixture());
     dispatch(state, {

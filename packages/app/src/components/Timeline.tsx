@@ -1,26 +1,68 @@
-import type { AiDiff } from '@reeldemo/commands';
+import { pendingClipOverlays, type AiDiff } from '@reeldemo/commands';
+import type { Command } from '@reeldemo/commands';
 import type { Project } from '@reeldemo/core';
-import { getClipsForTrack } from '@reeldemo/core';
+import { findFirstFreeSlotIndex, getClipsForTrack, SESSION_SLOT_COUNT } from '@reeldemo/core';
+import { useCallback, useState } from 'react';
+
+import { USER_ACTOR } from '../lib/userActor.js';
 
 const PX_PER_BEAT = 18;
 const LANE = 52;
+const CLIP_MIME = 'application/x-reeldemo-clip-id';
 
 export function Timeline({
   project,
   pendingAiDiff,
   selectedClipId,
   onSelectClip,
+  onDispatch,
 }: {
   project: Project;
   pendingAiDiff: AiDiff | null;
   selectedClipId: string | null;
   onSelectClip: (clipId: string) => void;
+  onDispatch: (cmd: Command) => Promise<void>;
 }) {
+  const [contextMenu, setContextMenu] = useState<{
+    clipId: string;
+    x: number;
+    y: number;
+  } | null>(null);
+
   const totalBeats = Math.max(
     16,
     ...Object.values(project.clips).map((c) => c.startBeat + c.lengthBeats),
+    ...(pendingAiDiff
+      ? Object.values(pendingAiDiff.stagedProject.clips).map((c) => c.startBeat + c.lengthBeats)
+      : []),
   );
   const width = totalBeats * PX_PER_BEAT;
+  const ghostOverlays = pendingAiDiff ? pendingClipOverlays(pendingAiDiff) : [];
+
+  const assignToSlot = useCallback(
+    async (clipId: string, slotIndex: number) => {
+      const clip = project.clips[clipId];
+      if (!clip) return;
+      await onDispatch({
+        type: 'set_session_slot',
+        actor: USER_ACTOR,
+        payload: { trackId: clip.trackId, slotIndex, clipId },
+      });
+      setContextMenu(null);
+    },
+    [onDispatch, project.clips],
+  );
+
+  const assignToFirstFree = useCallback(
+    async (clipId: string) => {
+      const clip = project.clips[clipId];
+      if (!clip) return;
+      const slotIndex = findFirstFreeSlotIndex(project, clip.trackId);
+      if (slotIndex === null) return;
+      await assignToSlot(clipId, slotIndex);
+    },
+    [assignToSlot, project],
+  );
 
   return (
     <div className="timeline" aria-label="Arrangement timeline">
@@ -32,7 +74,8 @@ export function Timeline({
       </div>
       {pendingAiDiff ? (
         <div className="timeline__diff-banner" role="status">
-          AI Diff preview on timeline (+ added · ~ changed · − removed)
+          Pending AI clips shown as striped ghosts — preview audio from the AI Diff panel before
+          Accept.
         </div>
       ) : null}
       <div className="timeline__scroll">
@@ -52,12 +95,21 @@ export function Timeline({
                     <button
                       type="button"
                       key={clip.id}
+                      draggable
                       className={`timeline__clip ${selectedClipId === clip.id ? 'timeline__clip--sel' : ''}`}
                       style={{
                         left: clip.startBeat * PX_PER_BEAT,
                         width: clip.lengthBeats * PX_PER_BEAT - 4,
                       }}
                       onClick={() => onSelectClip(clip.id)}
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData(CLIP_MIME, clip.id);
+                        e.dataTransfer.effectAllowed = 'copy';
+                      }}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        setContextMenu({ clipId: clip.id, x: e.clientX, y: e.clientY });
+                      }}
                     >
                       {marker ? (
                         <span className={`diff-marker diff-marker--${marker}`}>{marker}</span>
@@ -66,12 +118,93 @@ export function Timeline({
                     </button>
                   );
                 })}
+                {ghostOverlays
+                  .filter((g) => g.clip.trackId === track.id && g.kind !== 'removed')
+                  .filter((g) => g.kind === 'added' || !project.clips[g.clip.id])
+                  .map((g) => (
+                    <div
+                      key={`ghost-${g.clip.id}`}
+                      className={`timeline__clip timeline__clip--ghost timeline__clip--ghost-${g.kind}`}
+                      style={{
+                        left: g.clip.startBeat * PX_PER_BEAT,
+                        width: g.clip.lengthBeats * PX_PER_BEAT - 4,
+                      }}
+                      aria-hidden
+                    >
+                      <span className="timeline__clip-label">{g.clip.name}</span>
+                    </div>
+                  ))}
+                {ghostOverlays
+                  .filter(
+                    (g) =>
+                      g.clip.trackId === track.id &&
+                      g.kind === 'changed' &&
+                      project.clips[g.clip.id],
+                  )
+                  .map((g) => (
+                    <div
+                      key={`ghost-chg-${g.clip.id}`}
+                      className="timeline__clip timeline__clip--ghost timeline__clip--ghost-changed"
+                      style={{
+                        left: g.clip.startBeat * PX_PER_BEAT,
+                        width: g.clip.lengthBeats * PX_PER_BEAT - 4,
+                      }}
+                      aria-hidden
+                    >
+                      <span className="timeline__clip-label">{g.clip.name}</span>
+                    </div>
+                  ))}
               </div>
             </div>
           ))}
         </div>
       </div>
+      {contextMenu ? (
+        <TimelineClipMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          onClose={() => setContextMenu(null)}
+          onAddFirstFree={() => void assignToFirstFree(contextMenu.clipId)}
+          onAddSlot={(slot) => void assignToSlot(contextMenu.clipId, slot)}
+        />
+      ) : null}
     </div>
+  );
+}
+
+function TimelineClipMenu({
+  x,
+  y,
+  onClose,
+  onAddFirstFree,
+  onAddSlot,
+}: {
+  x: number;
+  y: number;
+  onClose: () => void;
+  onAddFirstFree: () => void;
+  onAddSlot: (slotIndex: number) => void;
+}) {
+  return (
+    <>
+      <button type="button" className="timeline__menu-backdrop" aria-label="Close menu" onClick={onClose} />
+      <div className="timeline__menu" style={{ left: x, top: y }} role="menu">
+        <button type="button" className="timeline__menu-item" onClick={onAddFirstFree}>
+          Add to first free slot
+        </button>
+        <p className="muted timeline__menu-label">Add to scene</p>
+        {Array.from({ length: SESSION_SLOT_COUNT }).map((_, slotIndex) => (
+          <button
+            key={slotIndex}
+            type="button"
+            className="timeline__menu-item"
+            onClick={() => onAddSlot(slotIndex)}
+          >
+            Scene {slotIndex + 1}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
 

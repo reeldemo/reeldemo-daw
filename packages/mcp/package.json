@@ -2,7 +2,7 @@
   "name": "@reeldemo/mcp",
   "version": "0.0.1",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "bin": {
     "reeldemo-daw-mcp": "./dist/cli.js"

@@ -216,3 +216,55 @@ export function aiDiffWithoutItems(diff: AiDiff, removedIndices: number[]): AiDi
   if (items.length === 0) return null;
   return { ...diff, items };
 }
+
+export interface PendingClipOverlay {
+  clip: Clip;
+  kind: AiDiffChangeKind;
+}
+
+export function pendingClipOverlays(diff: AiDiff): PendingClipOverlay[] {
+  const out: PendingClipOverlay[] = [];
+  for (const item of diff.items) {
+    if (item.entity !== 'clip') continue;
+    if (item.kind === 'added' && item.after) {
+      out.push({ clip: item.after, kind: 'added' });
+    } else if (item.kind === 'changed' && item.after) {
+      out.push({ clip: item.after, kind: 'changed' });
+    } else if (item.kind === 'removed' && item.before) {
+      out.push({ clip: item.before, kind: 'removed' });
+    }
+  }
+  return out;
+}
+
+/** Build a project snapshot suitable for audible AI Diff preview. */
+export function buildAiDiffAudibleProject(diff: AiDiff, includeExisting: boolean): Project {
+  if (!includeExisting) {
+    const next = cloneProject(diff.baseProject);
+    next.clips = {};
+    next.tracks = [...diff.stagedProject.tracks];
+    for (const item of diff.items) {
+      if (item.entity === 'clip' && item.kind !== 'removed' && item.after) {
+        addClip(next, item.after);
+      }
+    }
+    return next;
+  }
+  const next = cloneProject(diff.baseProject);
+  for (const item of diff.items) {
+    if (item.entity === 'clip') {
+      if (item.kind === 'added' && item.after) {
+        addClip(next, item.after);
+      } else if (item.kind === 'changed' && item.after) {
+        if (next.clips[item.clipId]) {
+          next.clips[item.clipId] = { ...item.after, notes: [...item.after.notes] };
+        } else {
+          addClip(next, item.after);
+        }
+      } else if (item.kind === 'removed') {
+        removeClip(next, item.clipId);
+      }
+    }
+  }
+  return next;
+}
