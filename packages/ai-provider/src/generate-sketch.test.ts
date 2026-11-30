@@ -31,8 +31,18 @@ describe('generateSketch', () => {
                 role: 'assistant',
                 content: JSON.stringify({
                   summary: 'from mock',
-                  tracks: [{ id: 't1', name: 'Pad', color: '#fff' }],
-                  clips: [],
+                  tracks: [{ id: 't1', name: 'Pad', color: '#fff', type: 'synth', presetId: 'synth.basic' }],
+                  clips: [
+                    {
+                      id: 'c1',
+                      name: 'Pad clip',
+                      kind: 'midi',
+                      trackId: 't1',
+                      startBeat: 0,
+                      lengthBeats: 4,
+                      notes: [{ pitch: 60, startBeat: 0, durationBeats: 1, velocity: 80 }],
+                    },
+                  ],
                 }),
               },
               finish_reason: 'stop',

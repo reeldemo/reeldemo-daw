@@ -12,7 +12,12 @@ import {
 import { ZodError } from 'zod';
 
 import type { OpenAiCompatibleClient } from './client.js';
-import { parseAndNormalizeSketchCompletion, truncateForAiLog } from './normalize-sketch-json.js';
+import {
+  isAiDebugLoggingEnabled,
+  parseAndNormalizeSketchCompletion,
+  truncateForAiLog,
+} from './normalize-sketch-json.js';
+import { validateSketchMusicalContent } from './sketch-content-validation.js';
 import { SYMBOLIC_SKETCH_JSON_SCHEMA } from './sketch-json-schema.js';
 import {
   sketchContextSchema,
@@ -136,7 +141,27 @@ async function generateFromClient(
     }
 
     try {
-      return sketchResultSchema.parse(data);
+      const parsed = sketchResultSchema.parse(data);
+      const musical = validateSketchMusicalContent(parsed, ctx);
+      if (musical) {
+        lastZod = musical;
+        const rawTruncated = truncateForAiLog(content);
+        options.onValidationFailure?.(rawTruncated, lastZod);
+        console.warn(
+          `[reeldemo-ai] sketch content validation failed (output truncated): ${rawTruncated}`,
+        );
+        if (attempt === 1) {
+          throw new SketchGenerationError(`AI output failed validation: ${lastZod}`);
+        }
+        options.onProgress?.(0.45, 'Repairing AI JSON');
+        continue;
+      }
+      if (isAiDebugLoggingEnabled()) {
+        console.info(
+          `[reeldemo-ai] sketch JSON ok (output truncated): ${truncateForAiLog(content)}`,
+        );
+      }
+      return parsed;
     } catch (err) {
       if (!(err instanceof ZodError)) throw err;
       lastZod = formatZodError(err);

@@ -9,10 +9,11 @@ import {
 } from '@reeldemo/core';
 import { useCallback, useState } from 'react';
 
+import { playheadLeftPx, TIMELINE_PX_PER_BEAT } from '../lib/timeline-layout.js';
 import { USER_ACTOR } from '../lib/userActor.js';
 import { ClipWaveform } from './ClipWaveform.js';
 
-const PX_PER_BEAT = 18;
+const PX_PER_BEAT = TIMELINE_PX_PER_BEAT;
 const LANE = 52;
 const CLIP_MIME = 'application/x-reeldemo-clip-id';
 
@@ -131,7 +132,7 @@ export function Timeline({
           {playheadBeat != null ? (
             <div
               className="timeline__playhead"
-              style={{ left: playheadBeat * PX_PER_BEAT }}
+              style={{ left: playheadLeftPx(playheadBeat) }}
               aria-hidden
             />
           ) : null}

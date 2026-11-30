@@ -1,4 +1,10 @@
 import type { AiDiff, AiDiffItem } from '@reeldemo/commands';
+import type { Project } from '@reeldemo/core';
+
+import {
+  formatAddedTrackLabel,
+  visibleDiffEntries,
+} from '../lib/ai-diff-display.js';
 
 export function AiDiffPanel({
   diff,
@@ -83,19 +89,20 @@ export function AiDiffPanel({
         </button>
       </div>
       <ul className="ai-diff__list">
-        {diff.items.map((item, index) => (
+        {visibleDiffEntries(diff).map(({ item, index }) => (
           <li key={`${item.entity}-${index}`}>
             {reviewMode ? (
               <DiffReviewRow
                 item={item}
                 index={index}
+                staged={diff.stagedProject}
                 selected={selectedItems.has(index)}
                 onToggle={() => onToggleItem(index)}
                 onApply={() => onApplyItem(index)}
                 onDiscard={() => onDiscardItem(index)}
               />
             ) : (
-              <DiffLine item={item} />
+              <DiffLine item={item} staged={diff.stagedProject} />
             )}
           </li>
         ))}
@@ -110,6 +117,7 @@ export function AiDiffPanel({
 function DiffReviewRow({
   item,
   index,
+  staged,
   selected,
   onToggle,
   onApply,
@@ -117,6 +125,7 @@ function DiffReviewRow({
 }: {
   item: AiDiffItem;
   index: number;
+  staged: Project;
   selected: boolean;
   onToggle: () => void;
   onApply: () => void;
@@ -128,7 +137,7 @@ function DiffReviewRow({
       <label className="ai-diff__item-select">
         <input type="checkbox" checked={selected} onChange={onToggle} />
       </label>
-      <DiffLine item={item} />
+      <DiffLine item={item} staged={staged} />
       <div className="ai-diff__item-actions">
         <button type="button" className="btn btn--ghost" title="Apply this change" onClick={onApply}>
           Apply
@@ -141,8 +150,15 @@ function DiffReviewRow({
   );
 }
 
-export function DiffLine({ item }: { item: AiDiffItem }) {
+export function DiffLine({ item, staged }: { item: AiDiffItem; staged?: Project }) {
   const prefix = item.kind === 'added' ? '+' : item.kind === 'removed' ? '−' : '~';
+  if (staged && item.entity === 'track' && item.kind === 'added') {
+    return (
+      <span className={`diff-marker diff-marker--${item.kind}`}>
+        {prefix} {formatAddedTrackLabel(item, staged)}
+      </span>
+    );
+  }
   const id =
     item.entity === 'track'
       ? item.trackId
