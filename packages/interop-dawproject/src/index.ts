@@ -12,4 +12,3 @@ export {
   type ResolvedAudioFile,
 } from './export-dawproject.js';
 export { buildDawprojectZip } from './zip-dawproject.js';
-export { validateXmlAgainstXsd } from './validate-xsd.js';
