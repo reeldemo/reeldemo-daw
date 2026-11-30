@@ -12,6 +12,38 @@ describe('OpenAiCompatibleClient', () => {
     mock = undefined;
   });
 
+  it('sends max_tokens and reasoning_effort from config', async () => {
+    let seenBody: Record<string, unknown> | undefined;
+    mock = await startMockOpenAiServer({
+      onChatCompletion: (body) => {
+        seenBody = body;
+        return {
+          mode: 'json',
+          payload: {
+            choices: [{ message: { role: 'assistant', content: '{}' }, finish_reason: 'stop' }],
+          },
+        };
+      },
+    });
+
+    const client = new OpenAiCompatibleClient({
+      config: {
+        target: 'openai-compatible',
+        baseUrl: mock.baseUrl,
+        model: 'test-model',
+        maxRetries: 0,
+        timeoutMs: 5_000,
+        maxTokens: 768,
+        reasoningEffort: 'low',
+      },
+      keyProvider: new NoApiKeyProvider(),
+    });
+
+    await client.chatCompletion({ messages: [{ role: 'user', content: 'hi' }] });
+    expect(seenBody?.max_tokens).toBe(768);
+    expect(seenBody?.reasoning_effort).toBe('low');
+  });
+
   it('completes chat with JSON payload', async () => {
     mock = await startMockOpenAiServer({
       onChatCompletion: () => ({
