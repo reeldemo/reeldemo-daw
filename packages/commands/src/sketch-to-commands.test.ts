@@ -36,12 +36,29 @@ describe('sketchToCommandBatch', () => {
     expect(cmds.some((c) => c.type === 'write_notes')).toBe(true);
   });
 
+  it('maps compact warm bass / soft beat fixture to write_notes commands', () => {
+    const compact = JSON.parse(
+      readFileSync(
+        join(
+          dirname(fileURLToPath(import.meta.url)),
+          '../../ai-provider/test/fixtures/compact-warm-bass-soft-beat.json',
+        ),
+        'utf8',
+      ),
+    );
+    const sketch = sketchResultSchema.parse(normalizeSymbolicSketchPayload(compact));
+    const cmds = sketchToCommandBatch(sketch, actor);
+    const writeNotes = cmds.filter((c) => c.type === 'write_notes');
+    expect(writeNotes).toHaveLength(2);
+    expect(writeNotes.reduce((n, c) => n + (c.type === 'write_notes' ? c.payload.notes.length : 0), 0)).toBe(16);
+  });
+
   it('maps nested track arrays lifted by the normalizer to write_notes commands', () => {
     const nested = JSON.parse(
       readFileSync(
         join(
           dirname(fileURLToPath(import.meta.url)),
-          '../../ai-provider/src/test/fixtures/nested-tracks-sketch.json',
+          '../../ai-provider/test/fixtures/nested-tracks-sketch.json',
         ),
         'utf8',
       ),

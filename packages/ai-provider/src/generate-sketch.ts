@@ -4,11 +4,6 @@ import {
   harmonyPlan,
   postProcessSketch,
 } from '@reeldemo/music-theory';
-import {
-  SKETCH_REPAIR_USER_PREFIX,
-  SYMBOLIC_SKETCH_SYSTEM_PROMPT,
-  buildSketchUserPayload,
-} from '@reeldemo/music-theory';
 import { ZodError } from 'zod';
 
 import type { OpenAiCompatibleClient } from './client.js';
@@ -18,7 +13,11 @@ import {
   truncateForAiLog,
 } from './normalize-sketch-json.js';
 import { validateSketchMusicalContent } from './sketch-content-validation.js';
-import { SYMBOLIC_SKETCH_JSON_SCHEMA } from './sketch-json-schema.js';
+import {
+  buildSketchGenerationMessages,
+  resolveChatResponseFormat,
+  SKETCH_GENERATION_TEMPERATURE,
+} from './sketch-request.js';
 import {
   sketchContextSchema,
   sketchResultSchema,
@@ -84,36 +83,25 @@ async function generateFromClient(
   const client = options.client!;
   options.onProgress?.(0.15, 'Calling AI model');
 
-  const userPayload = buildSketchUserPayload(prompt, ctx);
   let lastZod = '';
+  let lastRaw = '';
 
   for (let attempt = 0; attempt < 2; attempt++) {
-    const messages =
-      attempt === 0
-        ? [
-            { role: 'system' as const, content: SYMBOLIC_SKETCH_SYSTEM_PROMPT },
-            { role: 'user' as const, content: userPayload },
-          ]
-        : [
-            { role: 'system' as const, content: SYMBOLIC_SKETCH_SYSTEM_PROMPT },
-            { role: 'user' as const, content: userPayload },
-            {
-              role: 'user' as const,
-              content: `${SKETCH_REPAIR_USER_PREFIX}${lastZod}\n\nReturn fixed JSON only.`,
-            },
-          ];
+    const messages = buildSketchGenerationMessages({
+      prompt,
+      context: ctx,
+      attempt,
+      lastError: lastZod,
+      previousModelOutput: attempt === 1 ? lastRaw : undefined,
+    });
+
+    const responseFormat = resolveChatResponseFormat(client.getResponseFormat());
 
     const response = await client.chatCompletion(
       {
         messages,
-        response_format: {
-          type: 'json_schema',
-          json_schema: {
-            name: 'symbolic_sketch',
-            schema: SYMBOLIC_SKETCH_JSON_SCHEMA,
-            strict: true,
-          },
-        },
+        temperature: client.getSketchTemperature() ?? SKETCH_GENERATION_TEMPERATURE,
+        ...(responseFormat ? { response_format: responseFormat } : {}),
       },
       options.signal,
     );
@@ -121,6 +109,7 @@ async function generateFromClient(
     if (!content) {
       throw new SketchGenerationError('AI model returned no message content');
     }
+    lastRaw = content;
 
     let data: unknown;
     try {

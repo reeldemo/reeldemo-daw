@@ -1,0 +1,12 @@
+{
+  "tempo": 120,
+  "bars": 4,
+  "chordBars": [
+    [48, 55, 60, 64],
+    [48, 55, 60, 64],
+    [45, 52, 57, 62],
+    [45, 52, 57, 62]
+  ],
+  "existingTracks": [{ "id": "trk_chords", "name": "Chords", "type": "synth" }],
+  "extendFromBeat": 0
+}
