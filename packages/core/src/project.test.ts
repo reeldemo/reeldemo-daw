@@ -5,6 +5,7 @@ import {
   addTrack,
   createEmptyProject,
   parseProject,
+  quantizeMidiNotes,
   serializeProject,
   writeNotes,
 } from './project.js';
@@ -59,5 +60,14 @@ describe('project model', () => {
       { id: 'n1', pitch: 36, startBeat: 0, durationBeats: 1, velocity: 100 },
     ]);
     expect(p.clips.c1?.notes).toHaveLength(1);
+  });
+
+  it('quantizeMidiNotes snaps start and duration', () => {
+    const notes = quantizeMidiNotes(
+      [{ id: 'n1', pitch: 60, startBeat: 0.13, durationBeats: 0.9, velocity: 100 }],
+      0.25,
+    );
+    expect(notes[0].startBeat).toBe(0.25);
+    expect(notes[0].durationBeats).toBe(1);
   });
 });

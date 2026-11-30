@@ -10,7 +10,11 @@ import { DEFAULT_BUS_CONFIG } from './config.js';
 import type { Command } from './commands.js';
 import {
   acceptPendingAiDiff,
+  applyPendingAiDiffItem,
+  applyPendingAiDiffItems,
   createCommandBus,
+  discardPendingAiDiffItem,
+  discardPendingAiDiffItems,
   dispatch,
   dispatchBatch,
   getProject,
@@ -78,6 +82,22 @@ export class DawSession {
 
   rejectAiDiff(): Project | null {
     return rejectPendingAiDiff(this.state);
+  }
+
+  applyAiDiffItems(indices: number[]): Project | null {
+    return applyPendingAiDiffItems(this.state, indices);
+  }
+
+  applyAiDiffItem(index: number): Project | null {
+    return applyPendingAiDiffItem(this.state, index);
+  }
+
+  discardAiDiffItems(indices: number[]): Project | null {
+    return discardPendingAiDiffItems(this.state, indices);
+  }
+
+  discardAiDiffItem(index: number): Project | null {
+    return discardPendingAiDiffItem(this.state, index);
   }
 
   undo(): Project | null {

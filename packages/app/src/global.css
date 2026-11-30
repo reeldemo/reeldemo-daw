@@ -339,6 +339,64 @@ select {
   align-items: center;
 }
 
+.piano-roll__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.piano-roll__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.piano-roll__snap {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--rd-muted);
+}
+
+.piano-roll__body {
+  display: flex;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--rd-border);
+  border-radius: 6px;
+  background: var(--rd-surface);
+}
+
+.piano-roll__keys {
+  width: 52px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--rd-border);
+}
+
+.piano-roll__key {
+  font-size: 9px;
+  color: var(--rd-muted);
+  display: flex;
+  align-items: center;
+  padding-left: 4px;
+  border-bottom: 1px solid var(--rd-border);
+  background: #f4f4f5;
+}
+
+.piano-roll__key--black {
+  background: #d4d4d8;
+}
+
+.piano-roll__scroll {
+  overflow-x: auto;
+  flex: 1;
+}
+
 .piano-roll__grid {
   position: relative;
   background: repeating-linear-gradient(
@@ -346,16 +404,86 @@ select {
     var(--rd-border) 0,
     var(--rd-border) 1px,
     transparent 1px,
-    transparent 14px
+    transparent 16px
   );
   min-height: 120px;
+  outline: none;
+  cursor: crosshair;
+}
+
+.piano-roll__bar-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: color-mix(in srgb, var(--rd-border) 60%, transparent);
+  pointer-events: none;
 }
 
 .piano-roll__note {
   position: absolute;
-  height: 12px;
+  height: 14px;
   background: var(--rd-accent-2);
   border-radius: 2px;
+  border: 1px solid color-mix(in srgb, var(--rd-accent-2) 70%, #000);
+  box-sizing: border-box;
+}
+
+.piano-roll__note--selected {
+  outline: 2px solid var(--rd-accent);
+  z-index: 2;
+}
+
+.piano-roll__note--diff-add {
+  box-shadow: 0 0 0 2px #22c55e;
+}
+
+.piano-roll__note--diff-change {
+  box-shadow: 0 0 0 2px #eab308;
+}
+
+.piano-roll__note--diff-remove {
+  opacity: 0.45;
+  background: #ef4444;
+}
+
+.piano-roll__velocity {
+  border-top: 1px solid var(--rd-border);
+  padding: 4px 0 6px;
+  position: relative;
+}
+
+.piano-roll__velocity-label {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  font-size: 10px;
+  color: var(--rd-muted);
+}
+
+.piano-roll__velocity-grid {
+  position: relative;
+  margin-top: 14px;
+  background: var(--rd-bg);
+}
+
+.piano-roll__vel-bar {
+  position: absolute;
+  bottom: 4px;
+  background: var(--rd-accent);
+  border-radius: 2px 2px 0 0;
+  opacity: 0.85;
+  cursor: ns-resize;
+}
+
+.piano-roll__vel-bar--selected {
+  background: var(--rd-accent-2);
+}
+
+.ai-diff__item-actions {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
 }
 
 .clip-launcher__row {
