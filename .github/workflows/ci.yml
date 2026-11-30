@@ -25,11 +25,16 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - name: Vite preview renderer (Playwright)
+        run: |
+          pnpm --filter @reeldemo/app exec playwright install chromium
+          pnpm --filter @reeldemo/app exec playwright test e2e/renderer-boot.spec.ts
       - run: pnpm --filter @reeldemo/desktop run build:electron
       - name: Electron main smoke (headless)
         working-directory: packages/desktop
         env:
           ELECTRON_DISABLE_SANDBOX: '1'
+          REELDEMO_SMOKE_SCREENSHOT: /tmp/reeldemo-smoke-electron.png
         run: |
           set -e
           if command -v xvfb-run >/dev/null 2>&1; then
@@ -37,6 +42,7 @@ jobs:
           else
             pnpm run smoke
           fi
+          test -s /tmp/reeldemo-smoke-electron.png
       - name: Electron linux dir smoke
         working-directory: packages/desktop
         env:
