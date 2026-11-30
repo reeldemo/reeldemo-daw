@@ -1,19 +1,23 @@
-/** Intermediate project shape for format converters (schema v3–ready; mapped to core v2 today). */
+/**
+ * Canonical interchange types for format packages (I2 MIDI, I5 DAWproject, …).
+ * Map fields align with `@reeldemo/core` schema v3; IDs are assigned when merging into a Project.
+ */
 
 export interface InteropTempoEvent {
-  beat: number;
+  positionBeat: number;
   bpm: number;
 }
 
 export interface InteropTimeSignatureEvent {
-  beat: number;
+  positionBar: number;
   numerator: number;
   denominator: number;
 }
 
 export interface InteropMarker {
-  beat: number;
+  positionBeat: number;
   name: string;
+  color?: string;
 }
 
 export interface InteropMidiNote {
@@ -46,7 +50,7 @@ export type InteropClip =
   | { kind: 'midi'; clip: InteropMidiClip }
   | { kind: 'audio'; clip: InteropAudioClip };
 
-/** Track kind in foreign projects. `audio` is kept for v3; mapped with loss on v2. */
+/** Track kind in foreign projects; `audio` maps to core `TrackType` `audio`. */
 export type InteropTrackKind = 'midi' | 'audio' | 'drums' | 'bass' | 'synth';
 
 export interface InteropTrack {
@@ -70,8 +74,8 @@ export interface InteropProject {
 export function createEmptyInteropProject(name?: string): InteropProject {
   return {
     name,
-    tempoEvents: [{ beat: 0, bpm: 120 }],
-    timeSignatureEvents: [{ beat: 0, numerator: 4, denominator: 4 }],
+    tempoEvents: [{ positionBeat: 0, bpm: 120 }],
+    timeSignatureEvents: [{ positionBar: 0, numerator: 4, denominator: 4 }],
     markers: [],
     tracks: [],
   };

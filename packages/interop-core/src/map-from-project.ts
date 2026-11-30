@@ -1,7 +1,7 @@
 import type { Project } from '@reeldemo/core';
 import { isAudioClip, isMidiClip } from '@reeldemo/core';
 
-import { createImportReport, reportWarning } from './report.js';
+import { createImportReport, reportMapped } from './report.js';
 import type { ImportReport } from './report.js';
 import type {
   InteropClip,
@@ -12,6 +12,8 @@ import type {
 
 function trackKindFromCore(type: Project['tracks'][number]['type']): InteropTrackKind {
   switch (type) {
+    case 'audio':
+      return 'audio';
     case 'drums':
       return 'drums';
     case 'bass':
@@ -22,7 +24,7 @@ function trackKindFromCore(type: Project['tracks'][number]['type']): InteropTrac
 }
 
 export function projectToInterop(project: Project, fileName = 'export'): InteropProject {
-  const report = createImportReport(fileName, 'reeldemo-core-v2');
+  const report = createImportReport(fileName, 'reeldemo-core-v3');
 
   const tracks: InteropTrack[] = project.tracks.map((track) => {
     const clips: InteropClip[] = [];
@@ -70,32 +72,30 @@ export function projectToInterop(project: Project, fileName = 'export'): Interop
     };
   });
 
-  reportWarning(
-    report,
-    'tempoMap',
-    'Single project tempo exported as one tempo event at beat 0 (schema v3 will export full map).',
-  );
-  reportWarning(
-    report,
-    'markers',
-    'Markers are not in core schema v2 yet — none exported.',
-  );
+  reportMapped(report, `${project.tempoMap.length} tempo event(s)`);
+  reportMapped(report, `${project.timeSignatureMap.length} time signature event(s)`);
+  reportMapped(report, `${project.markers.length} marker(s)`);
 
   return {
     name: project.name,
-    tempoEvents: [{ beat: 0, bpm: project.tempo }],
-    timeSignatureEvents: [
-      {
-        beat: 0,
-        numerator: project.timeSignature.numerator,
-        denominator: project.timeSignature.denominator,
-      },
-    ],
-    markers: [],
+    tempoEvents: project.tempoMap.map((e) => ({
+      positionBeat: e.positionBeat,
+      bpm: e.bpm,
+    })),
+    timeSignatureEvents: project.timeSignatureMap.map((e) => ({
+      positionBar: e.positionBar,
+      numerator: e.numerator,
+      denominator: e.denominator,
+    })),
+    markers: project.markers.map((m) => ({
+      positionBeat: m.positionBeat,
+      name: m.name,
+      color: m.color,
+    })),
     tracks,
   };
 }
 
 export function exportReportFromProject(fileName: string): ImportReport {
-  return createImportReport(fileName, 'reeldemo-core-v2');
+  return createImportReport(fileName, 'reeldemo-core-v3');
 }

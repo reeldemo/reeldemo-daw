@@ -1,11 +1,13 @@
 import {
   addClip,
+  addMarker,
   addTrack,
   cloneProject,
   createId,
   defaultTrackFields,
-  inferTrackTypeFromName,
-  setTempo,
+  sortTempoEvents,
+  syncTempoFromMap,
+  syncTimeSignatureFromMap,
   type AudioClip,
   type MidiClip,
   type Project,
@@ -15,72 +17,56 @@ import {
 import {
   createImportReport,
   mergeImportReports,
-  reportDropped,
   reportMapped,
-  reportWarning,
 } from './report.js';
 import type { ImportReport } from './report.js';
 import type { InteropProject, InteropTrack, InteropTrackKind } from './types.js';
 
-function resolveTrackType(kind: InteropTrackKind, name: string): TrackType {
+function resolveTrackType(kind: InteropTrackKind): TrackType {
+  if (kind === 'audio') return 'audio';
   if (kind === 'drums') return 'drums';
   if (kind === 'bass') return 'bass';
-  if (kind === 'audio') return inferTrackTypeFromName(name);
-  if (kind === 'midi') return inferTrackTypeFromName(name);
-  return inferTrackTypeFromName(name);
+  if (kind === 'synth' || kind === 'midi') return 'synth';
+  return 'synth';
 }
 
-function applyTempoAndTimeSignature(
-  project: Project,
-  interop: InteropProject,
-  report: ImportReport,
-): void {
-  const tempo = interop.tempoEvents[0];
-  if (tempo) {
-    setTempo(project, tempo.bpm);
-    reportMapped(report, `tempo=${tempo.bpm} BPM (first tempo event)`);
-  }
-  if (interop.tempoEvents.length > 1) {
-    reportDropped(
-      report,
-      'tempoMap',
-      `${interop.tempoEvents.length - 1} additional tempo event(s) until schema v3 lands`,
-    );
+function applyInteropMaps(project: Project, interop: InteropProject, report: ImportReport): void {
+  if (interop.tempoEvents.length > 0) {
+    project.tempoMap = interop.tempoEvents.map((e) => ({
+      id: createId('tmap'),
+      positionBeat: e.positionBeat,
+      bpm: e.bpm,
+    }));
+    project.tempoMap = sortTempoEvents(project.tempoMap);
+    syncTempoFromMap(project);
+    reportMapped(report, `tempo map (${interop.tempoEvents.length} event(s))`);
   }
 
-  const ts = interop.timeSignatureEvents[0];
-  if (ts) {
-    project.timeSignature = { numerator: ts.numerator, denominator: ts.denominator };
-    reportMapped(report, `time signature ${ts.numerator}/${ts.denominator}`);
-  }
-  if (interop.timeSignatureEvents.length > 1) {
-    reportDropped(
-      report,
-      'timeSignatureMap',
-      `${interop.timeSignatureEvents.length - 1} additional time-signature change(s) until schema v3`,
-    );
+  if (interop.timeSignatureEvents.length > 0) {
+    project.timeSignatureMap = interop.timeSignatureEvents.map((e) => ({
+      id: createId('tsig'),
+      positionBar: e.positionBar,
+      numerator: e.numerator,
+      denominator: e.denominator,
+    }));
+    project.timeSignatureMap.sort((a, b) => a.positionBar - b.positionBar);
+    syncTimeSignatureFromMap(project);
+    reportMapped(report, `time signature map (${interop.timeSignatureEvents.length} event(s))`);
   }
 
-  if (interop.markers.length > 0) {
-    reportDropped(
-      report,
-      'markers',
-      `${interop.markers.length} marker(s) — core schema v2 has no marker storage yet (I0)`,
-    );
+  for (const marker of interop.markers) {
+    addMarker(project, {
+      name: marker.name,
+      positionBeat: marker.positionBeat,
+      color: marker.color,
+    });
+    reportMapped(report, `marker "${marker.name}" @ beat ${marker.positionBeat}`);
   }
 }
 
-function addInteropTrack(project: Project, track: InteropTrack, report: ImportReport): string {
+function addInteropTrack(project: Project, track: InteropTrack, report: ImportReport): void {
   const trackId = createId('trk');
-  const trackType = resolveTrackType(track.kind, track.name);
-
-  if (track.kind === 'audio') {
-    reportWarning(
-      report,
-      'audioTrack',
-      `Track "${track.name}" is audio-native; placed as ${trackType} until schema v3 audio tracks`,
-    );
-  }
+  const trackType = resolveTrackType(track.kind);
 
   const coreTrack = {
     id: trackId,
@@ -94,7 +80,7 @@ function addInteropTrack(project: Project, track: InteropTrack, report: ImportRe
   };
   if (track.pan !== undefined) coreTrack.pan = track.pan;
   addTrack(project, coreTrack);
-  reportMapped(report, `track "${track.name}"`);
+  reportMapped(report, `track "${track.name}" (${trackType})`);
 
   for (const entry of track.clips) {
     const clipId = createId('clp');
@@ -135,8 +121,6 @@ function addInteropTrack(project: Project, track: InteropTrack, report: ImportRe
       reportMapped(report, `audio clip "${c.name}"`);
     }
   }
-
-  return trackId;
 }
 
 /** Merge imported interop content into a copy of `base` (arrangement additive import). */
@@ -149,7 +133,7 @@ export function mergeInteropIntoProject(
   const report = createImportReport(importReport.fileName, importReport.sourceFormat);
   mergeImportReports(report, importReport);
 
-  applyTempoAndTimeSignature(project, interop, report);
+  applyInteropMaps(project, interop, report);
   if (interop.name && interop.name !== project.name) {
     project.name = interop.name;
     reportMapped(report, `project name → ${interop.name}`);

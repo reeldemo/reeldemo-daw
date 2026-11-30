@@ -29,10 +29,15 @@ registry.registerImporter({
 
 Importers receive **`Uint8Array`** only (no Electron). Exporters return **`Uint8Array`**.
 
+## Canonical types
+
+`InteropProject`, `ImportReport`, and related types are exported from this package only — format PRs (**interop-midi**, **interop-dawproject**) should depend on `@reeldemo/interop-core` instead of duplicating types.
+
+Field names match core schema v3: `positionBeat` (tempo, markers), `positionBar` (time signatures).
+
 ## Core mapping
 
-- **`projectToInterop` / `mergeInteropIntoProject`**: map between **core schema v2** and `InteropProject`.
-- When **schema v3** (I0) lands: extend mapping for tempo maps, marker storage, and `audio` track type; interop types already model those fields.
+- **`projectToInterop` / `mergeInteropIntoProject`**: full mapping for **core schema v3** — tempo map, time-signature map, markers, `audio` tracks/clips, MIDI.
 
 ## Built-in test format
 

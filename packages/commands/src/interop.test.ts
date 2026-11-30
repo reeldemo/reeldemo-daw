@@ -11,8 +11,8 @@ const USER: Command['actor'] = {
 };
 
 const FIXTURE_JSON = JSON.stringify({
-  tempoEvents: [{ beat: 0, bpm: 100 }],
-  timeSignatureEvents: [{ beat: 0, numerator: 4, denominator: 4 }],
+  tempoEvents: [{ positionBeat: 0, bpm: 100 }],
+  timeSignatureEvents: [{ positionBar: 0, numerator: 4, denominator: 4 }],
   markers: [],
   tracks: [
     {
