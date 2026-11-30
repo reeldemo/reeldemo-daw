@@ -5,7 +5,10 @@ export function AiDiffPanel({
   directApply,
   onDirectApplyChange,
   onAcceptAll,
+  onAcceptSelected,
   onDiscard,
+  onApplyItem,
+  onDiscardItem,
   reviewMode,
   onReviewModeChange,
   selectedItems,
@@ -15,7 +18,10 @@ export function AiDiffPanel({
   directApply: boolean;
   onDirectApplyChange: (v: boolean) => void;
   onAcceptAll: () => void;
+  onAcceptSelected: () => void;
   onDiscard: () => void;
+  onApplyItem: (index: number) => void;
+  onDiscardItem: (index: number) => void;
   reviewMode: boolean;
   onReviewModeChange: (v: boolean) => void;
   selectedItems: Set<number>;
@@ -40,8 +46,12 @@ export function AiDiffPanel({
         </label>
       </header>
       <div className="ai-diff__actions">
-        <button type="button" className="btn btn--primary" onClick={onAcceptAll}>
-          Accept all
+        <button
+          type="button"
+          className="btn btn--primary"
+          onClick={reviewMode && selectedItems.size > 0 ? onAcceptSelected : onAcceptAll}
+        >
+          {reviewMode && selectedItems.size > 0 ? `Apply ${selectedItems.size} selected` : 'Accept all'}
         </button>
         <button
           type="button"
@@ -58,14 +68,14 @@ export function AiDiffPanel({
         {diff.items.map((item, index) => (
           <li key={`${item.entity}-${index}`}>
             {reviewMode ? (
-              <label className="ai-diff__item">
-                <input
-                  type="checkbox"
-                  checked={selectedItems.has(index)}
-                  onChange={() => onToggleItem(index)}
-                />
-                <DiffLine item={item} />
-              </label>
+              <DiffReviewRow
+                item={item}
+                index={index}
+                selected={selectedItems.has(index)}
+                onToggle={() => onToggleItem(index)}
+                onApply={() => onApplyItem(index)}
+                onDiscard={() => onDiscardItem(index)}
+              />
             ) : (
               <DiffLine item={item} />
             )}
@@ -73,9 +83,43 @@ export function AiDiffPanel({
         ))}
       </ul>
       {reviewMode ? (
-        <p className="muted">Per-item accept applies on Accept all in M1 (stub).</p>
+        <p className="muted">Apply or discard each change individually over the command bus.</p>
       ) : null}
     </section>
+  );
+}
+
+function DiffReviewRow({
+  item,
+  index,
+  selected,
+  onToggle,
+  onApply,
+  onDiscard,
+}: {
+  item: AiDiffItem;
+  index: number;
+  selected: boolean;
+  onToggle: () => void;
+  onApply: () => void;
+  onDiscard: () => void;
+}) {
+  void index;
+  return (
+    <div className="ai-diff__item">
+      <label className="ai-diff__item-select">
+        <input type="checkbox" checked={selected} onChange={onToggle} />
+      </label>
+      <DiffLine item={item} />
+      <div className="ai-diff__item-actions">
+        <button type="button" className="btn btn--ghost" title="Apply this change" onClick={onApply}>
+          Apply
+        </button>
+        <button type="button" className="btn btn--ghost" title="Discard this change" onClick={onDiscard}>
+          Discard
+        </button>
+      </div>
+    </div>
   );
 }
 

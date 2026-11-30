@@ -11,6 +11,8 @@ export const IPC_CHANNELS = {
   redo: 'daw:redo',
   getPendingAiDiff: 'daw:getPendingAiDiff',
   acceptAiDiff: 'daw:acceptAiDiff',
+  applyAiDiffItems: 'daw:applyAiDiffItems',
+  discardAiDiffItems: 'daw:discardAiDiffItems',
   rejectAiDiff: 'daw:rejectAiDiff',
   getActivity: 'daw:getActivity',
   runStubAiGeneration: 'daw:runStubAiGeneration',
@@ -31,6 +33,8 @@ export interface IpcApi {
   redo(): Promise<Project | null>;
   getPendingAiDiff(): Promise<AiDiff | null>;
   acceptAiDiff(): Promise<Project | null>;
+  applyAiDiffItems(indices: number[]): Promise<Project | null>;
+  discardAiDiffItems(indices: number[]): Promise<Project | null>;
   rejectAiDiff(): Promise<Project | null>;
   getActivity(): Promise<ActivityEntry[]>;
   runStubAiGeneration(prompt: string): Promise<{

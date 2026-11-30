@@ -91,6 +91,18 @@ export function writeNotes(project: Project, clipId: string, notes: MidiNote[]):
   touchProject(project);
 }
 
+export function quantizeMidiNotes(notes: MidiNote[], gridBeats: number): MidiNote[] {
+  if (gridBeats <= 0) throw new Error('gridBeats must be positive');
+  return notes.map((n) => {
+    const startBeat = Math.round(n.startBeat / gridBeats) * gridBeats;
+    const durationBeats = Math.max(
+      gridBeats,
+      Math.round(n.durationBeats / gridBeats) * gridBeats,
+    );
+    return { ...n, startBeat, durationBeats };
+  });
+}
+
 export function setTempo(project: Project, tempo: number): void {
   project.tempo = tempo;
   touchProject(project);

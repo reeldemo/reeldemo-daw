@@ -7,10 +7,10 @@ import {
 import type { Command } from '@reeldemo/commands';
 import { DawSession, isCommandName } from '@reeldemo/commands';
 
-import { JOB_TOOLS, listMcpToolDefs } from './tool-defs.js';
+import { JOB_TOOLS, QUERY_TOOLS, listMcpToolDefs } from './tool-defs.js';
 
 export function createMcpServer(session: DawSession): Server {
-  const tools = [...listMcpToolDefs(), ...JOB_TOOLS];
+  const tools = [...listMcpToolDefs(), ...QUERY_TOOLS, ...JOB_TOOLS];
   const server = new Server(
     { name: 'reeldemo-daw', version: '0.0.1' },
     { capabilities: { tools: {} } },
@@ -28,6 +28,28 @@ export function createMcpServer(session: DawSession): Server {
     const name = request.params.name;
     const args = (request.params.arguments ?? {}) as Record<string, unknown>;
     const agentId = typeof args.agent_id === 'string' ? args.agent_id : 'mcp-agent';
+
+    if (name === 'read_notes') {
+      const clipId = String(args.clipId);
+      const clip = session.getProject().clips[clipId];
+      if (!clip) {
+        return {
+          content: [{ type: 'text', text: JSON.stringify({ error: 'clip_not_found' }) }],
+          isError: true,
+        };
+      }
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({
+              clipId,
+              notes: clip.notes,
+            }),
+          },
+        ],
+      };
+    }
 
     if (name === 'get_job') {
       const job = session.getJob(String(args.job_id));

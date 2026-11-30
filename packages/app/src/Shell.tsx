@@ -8,7 +8,7 @@ import { AiSidebar } from './components/AiSidebar.js';
 import { ClipLauncher } from './components/ClipLauncher.js';
 import { Inspector, type DetailView } from './components/Inspector.js';
 import { OnboardingBanner } from './components/OnboardingBanner.js';
-import { PianoRoll } from './components/PianoRoll.js';
+import { PianoRoll, type DiffNoteHighlight } from './components/PianoRoll.js';
 import { DEFAULT_CHIPS, PromptBar, type PromptChips, type PromptMode } from './components/PromptBar.js';
 import { Timeline } from './components/Timeline.js';
 import { TopBar } from './components/TopBar.js';
@@ -38,9 +38,29 @@ export function Shell() {
   const selectedClip: Clip | null =
     selectedClipId && project.clips[selectedClipId] ? project.clips[selectedClipId] : null;
 
+  const diffNoteHighlight: DiffNoteHighlight | undefined = (() => {
+    const diff = session.pendingAiDiff;
+    if (!diff || !selectedClipId) return undefined;
+    const added = new Set<string>();
+    const changed = new Set<string>();
+    const removed = new Set<string>();
+    for (const item of diff.items) {
+      if (item.entity !== 'note' || item.clipId !== selectedClipId) continue;
+      if (item.kind === 'added') added.add(item.noteId);
+      if (item.kind === 'changed') changed.add(item.noteId);
+      if (item.kind === 'removed') removed.add(item.noteId);
+    }
+    if (!added.size && !changed.size && !removed.size) return undefined;
+    return { added, changed, removed };
+  })();
+
   const detailPane =
     detailView === 'piano_roll' ? (
-      <PianoRoll clip={selectedClip} />
+      <PianoRoll
+        clip={selectedClip}
+        onDispatch={(cmd) => session.dispatch(cmd)}
+        diffHighlights={diffNoteHighlight}
+      />
     ) : (
       <ClipLauncher project={project} onSelectClip={setSelectedClipId} />
     );
@@ -94,7 +114,10 @@ export function Shell() {
             directApply={directApply}
             onDirectApplyChange={(v) => void session.setDirectApply(v)}
             onAcceptAll={() => void session.acceptAiDiff()}
+            onAcceptSelected={() => void session.applyAiDiffItems([...selectedDiffItems])}
             onDiscard={() => void session.rejectAiDiff()}
+            onApplyItem={(index) => void session.applyAiDiffItems([index])}
+            onDiscardItem={(index) => void session.discardAiDiffItems([index])}
             reviewMode={reviewMode}
             onReviewModeChange={setReviewMode}
             selectedItems={selectedDiffItems}

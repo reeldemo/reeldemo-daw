@@ -7,6 +7,10 @@ export type CommandName =
   | 'add_clip'
   | 'delete_clip'
   | 'write_notes'
+  | 'add_note'
+  | 'update_notes'
+  | 'delete_notes'
+  | 'quantize_clip'
   | 'set_tempo'
   | 'set_time_signature'
   | 'set_track_mute'
@@ -52,6 +56,34 @@ export interface WriteNotesPayload {
   mode?: 'replace' | 'append';
 }
 
+export interface AddNotePayload {
+  clipId: string;
+  note: Omit<MidiNote, 'id'> & { id?: string };
+}
+
+export interface NotePatch {
+  id: string;
+  pitch?: number;
+  startBeat?: number;
+  durationBeats?: number;
+  velocity?: number;
+}
+
+export interface UpdateNotesPayload {
+  clipId: string;
+  updates: NotePatch[];
+}
+
+export interface DeleteNotesPayload {
+  clipId: string;
+  noteIds: string[];
+}
+
+export interface QuantizeClipPayload {
+  clipId: string;
+  gridBeats: number;
+}
+
 export interface SetTempoPayload {
   tempo: number;
 }
@@ -82,6 +114,10 @@ export interface CommandPayloadMap {
   add_clip: AddClipPayload;
   delete_clip: DeleteClipPayload;
   write_notes: WriteNotesPayload;
+  add_note: AddNotePayload;
+  update_notes: UpdateNotesPayload;
+  delete_notes: DeleteNotesPayload;
+  quantize_clip: QuantizeClipPayload;
   set_tempo: SetTempoPayload;
   set_time_signature: SetTimeSignaturePayload;
   set_track_mute: SetTrackMutePayload;
@@ -101,6 +137,10 @@ export function isCommandName(value: string): value is CommandName {
     'add_clip',
     'delete_clip',
     'write_notes',
+    'add_note',
+    'update_notes',
+    'delete_notes',
+    'quantize_clip',
     'set_tempo',
     'set_time_signature',
     'set_track_mute',

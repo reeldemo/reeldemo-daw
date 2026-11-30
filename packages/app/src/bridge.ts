@@ -52,6 +52,8 @@ function wrapSession(session: DawSession, isElectron: boolean): DawBridge {
     redo: () => Promise.resolve(session.redo()),
     getPendingAiDiff: () => Promise.resolve(session.getPendingAiDiff()),
     acceptAiDiff: () => Promise.resolve(session.acceptAiDiff()),
+    applyAiDiffItems: (indices) => Promise.resolve(session.applyAiDiffItems(indices)),
+    discardAiDiffItems: (indices) => Promise.resolve(session.discardAiDiffItems(indices)),
     rejectAiDiff: () => Promise.resolve(session.rejectAiDiff()),
     getActivity: () => Promise.resolve(session.getActivity()),
     runStubAiGeneration: async (prompt) => {

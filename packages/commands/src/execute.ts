@@ -3,6 +3,7 @@ import {
   addTrack,
   createEmptyProject,
   createId,
+  quantizeMidiNotes,
   removeClip,
   removeTrack,
   setTempo,
@@ -79,6 +80,57 @@ function applyOne(project: Project, cmd: Command): string[] {
       } else {
         writeNotes(project, cmd.payload.clipId, notes);
       }
+      return created;
+    }
+    case 'add_note': {
+      const noteId = cmd.payload.note.id ?? createId('note');
+      const clip = project.clips[cmd.payload.clipId];
+      if (!clip) throw new Error(`Clip not found: ${cmd.payload.clipId}`);
+      const note = {
+        id: noteId,
+        pitch: cmd.payload.note.pitch,
+        startBeat: cmd.payload.note.startBeat,
+        durationBeats: cmd.payload.note.durationBeats,
+        velocity: cmd.payload.note.velocity,
+      };
+      writeNotes(project, cmd.payload.clipId, [...clip.notes, note]);
+      created.push(noteId);
+      return created;
+    }
+    case 'update_notes': {
+      const clip = project.clips[cmd.payload.clipId];
+      if (!clip) throw new Error(`Clip not found: ${cmd.payload.clipId}`);
+      const patchById = new Map(cmd.payload.updates.map((u) => [u.id, u]));
+      const nextNotes = clip.notes.map((n) => {
+        const patch = patchById.get(n.id);
+        if (!patch) return n;
+        return {
+          ...n,
+          pitch: patch.pitch ?? n.pitch,
+          startBeat: patch.startBeat ?? n.startBeat,
+          durationBeats: patch.durationBeats ?? n.durationBeats,
+          velocity: patch.velocity ?? n.velocity,
+        };
+      });
+      writeNotes(project, cmd.payload.clipId, nextNotes);
+      return created;
+    }
+    case 'delete_notes': {
+      const clip = project.clips[cmd.payload.clipId];
+      if (!clip) throw new Error(`Clip not found: ${cmd.payload.clipId}`);
+      const drop = new Set(cmd.payload.noteIds);
+      writeNotes(
+        project,
+        cmd.payload.clipId,
+        clip.notes.filter((n) => !drop.has(n.id)),
+      );
+      return created;
+    }
+    case 'quantize_clip': {
+      const clip = project.clips[cmd.payload.clipId];
+      if (!clip) throw new Error(`Clip not found: ${cmd.payload.clipId}`);
+      const quantized = quantizeMidiNotes(clip.notes, cmd.payload.gridBeats);
+      writeNotes(project, cmd.payload.clipId, quantized);
       return created;
     }
     case 'set_tempo':

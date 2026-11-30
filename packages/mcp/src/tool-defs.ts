@@ -54,9 +54,76 @@ const SCHEMAS: Record<CommandName, McpToolDef['inputSchema']> = {
     properties: {
       clipId: { type: 'string' },
       mode: { type: 'string', enum: ['replace', 'append'] },
-      notes: { type: 'array', items: { type: 'object' } },
+      notes: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            pitch: { type: 'number' },
+            startBeat: { type: 'number' },
+            durationBeats: { type: 'number' },
+            velocity: { type: 'number' },
+          },
+        },
+      },
     },
     required: ['clipId', 'notes'],
+  },
+  add_note: {
+    type: 'object',
+    properties: {
+      clipId: { type: 'string' },
+      note: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          pitch: { type: 'number' },
+          startBeat: { type: 'number' },
+          durationBeats: { type: 'number' },
+          velocity: { type: 'number' },
+        },
+        required: ['pitch', 'startBeat', 'durationBeats', 'velocity'],
+      },
+    },
+    required: ['clipId', 'note'],
+  },
+  update_notes: {
+    type: 'object',
+    properties: {
+      clipId: { type: 'string' },
+      updates: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            pitch: { type: 'number' },
+            startBeat: { type: 'number' },
+            durationBeats: { type: 'number' },
+            velocity: { type: 'number' },
+          },
+          required: ['id'],
+        },
+      },
+    },
+    required: ['clipId', 'updates'],
+  },
+  delete_notes: {
+    type: 'object',
+    properties: {
+      clipId: { type: 'string' },
+      noteIds: { type: 'array', items: { type: 'string' } },
+    },
+    required: ['clipId', 'noteIds'],
+  },
+  quantize_clip: {
+    type: 'object',
+    properties: {
+      clipId: { type: 'string' },
+      gridBeats: { type: 'number', description: 'Grid size in beats (e.g. 0.25 = 16th)' },
+    },
+    required: ['clipId', 'gridBeats'],
   },
   set_tempo: {
     type: 'object',
@@ -94,7 +161,11 @@ const DESCRIPTIONS: Record<CommandName, string> = {
   delete_track: 'Remove a track and its clips.',
   add_clip: 'Place a clip on a track.',
   delete_clip: 'Remove a clip.',
-  write_notes: 'Write MIDI notes to a clip (batch).',
+  write_notes: 'Replace or append MIDI notes on a clip (batch).',
+  add_note: 'Add a single MIDI note to a clip.',
+  update_notes: 'Patch pitch, timing or velocity on existing notes.',
+  delete_notes: 'Remove notes by id from a clip.',
+  quantize_clip: 'Snap all notes in a clip to a beat grid.',
   set_tempo: 'Set project tempo in BPM.',
   set_time_signature: 'Set project time signature.',
   set_track_mute: 'Mute or unmute a track.',
@@ -110,6 +181,19 @@ export function listMcpToolDefs(): McpToolDef[] {
     inputSchema: SCHEMAS[command],
   }));
 }
+
+export const QUERY_TOOLS: McpToolDef[] = [
+  {
+    name: 'read_notes',
+    command: 'write_notes',
+    description: 'Read MIDI notes from a clip (no mutation).',
+    inputSchema: {
+      type: 'object',
+      properties: { clipId: { type: 'string' } },
+      required: ['clipId'],
+    },
+  },
+];
 
 export const JOB_TOOLS: McpToolDef[] = [
   {

@@ -21,7 +21,10 @@ describe('AiDiffPanel', () => {
         directApply={false}
         onDirectApplyChange={onDirect}
         onAcceptAll={() => {}}
+        onAcceptSelected={() => {}}
         onDiscard={() => {}}
+        onApplyItem={() => {}}
+        onDiscardItem={() => {}}
         reviewMode={false}
         onReviewModeChange={() => {}}
         selectedItems={new Set()}

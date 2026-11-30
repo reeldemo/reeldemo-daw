@@ -1,4 +1,15 @@
-import { cloneProject, type Clip, type MidiNote, type Project, type Track } from '@reeldemo/core';
+import {
+  addClip,
+  addTrack,
+  cloneProject,
+  removeClip,
+  removeTrack,
+  writeNotes,
+  type Clip,
+  type MidiNote,
+  type Project,
+  type Track,
+} from '@reeldemo/core';
 
 export type AiDiffChangeKind = 'added' | 'changed' | 'removed';
 
@@ -142,4 +153,66 @@ export function acceptAiDiff(diff: AiDiff): Project {
 
 export function rejectAiDiff(diff: AiDiff): Project {
   return cloneProject(diff.baseProject);
+}
+
+export function mergeDiffItem(project: Project, item: AiDiffItem): void {
+  switch (item.entity) {
+    case 'track': {
+      if (item.kind === 'added' && item.after) {
+        addTrack(project, item.after);
+      } else if (item.kind === 'removed' && item.trackId) {
+        removeTrack(project, item.trackId);
+      } else if (item.kind === 'changed' && item.after) {
+        const idx = project.tracks.findIndex((t) => t.id === item.trackId);
+        if (idx >= 0) {
+          project.tracks[idx] = { ...item.after };
+        }
+      }
+      break;
+    }
+    case 'clip': {
+      if (item.kind === 'added' && item.after) {
+        addClip(project, item.after);
+      } else if (item.kind === 'removed') {
+        removeClip(project, item.clipId);
+      } else if (item.kind === 'changed' && item.after) {
+        const existing = project.clips[item.clipId];
+        if (existing) {
+          project.clips[item.clipId] = { ...existing, ...item.after, notes: item.after.notes };
+        }
+      }
+      break;
+    }
+    case 'note': {
+      const clip = project.clips[item.clipId];
+      if (!clip) return;
+      let notes = [...clip.notes];
+      if (item.kind === 'added' && item.after) {
+        notes.push(item.after);
+      } else if (item.kind === 'removed') {
+        notes = notes.filter((n) => n.id !== item.noteId);
+      } else if (item.kind === 'changed' && item.after) {
+        notes = notes.map((n) => (n.id === item.noteId ? { ...n, ...item.after } : n));
+      }
+      writeNotes(project, item.clipId, notes);
+      break;
+    }
+  }
+}
+
+export function applyDiffItemsToProject(project: Project, diff: AiDiff, indices: number[]): Project {
+  const next = cloneProject(project);
+  const sorted = [...indices].sort((a, b) => a - b);
+  for (const index of sorted) {
+    const item = diff.items[index];
+    if (item) mergeDiffItem(next, item);
+  }
+  return next;
+}
+
+export function aiDiffWithoutItems(diff: AiDiff, removedIndices: number[]): AiDiff | null {
+  const drop = new Set(removedIndices);
+  const items = diff.items.filter((_, i) => !drop.has(i));
+  if (items.length === 0) return null;
+  return { ...diff, items };
 }

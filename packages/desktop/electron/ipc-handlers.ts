@@ -32,6 +32,12 @@ export function registerIpcHandlers(session: DawSession): void {
   ipcMain.handle(IPC_CHANNELS.redo, () => session.redo());
   ipcMain.handle(IPC_CHANNELS.getPendingAiDiff, () => session.getPendingAiDiff());
   ipcMain.handle(IPC_CHANNELS.acceptAiDiff, () => session.acceptAiDiff());
+  ipcMain.handle(IPC_CHANNELS.applyAiDiffItems, (_e, indices: number[]) =>
+    session.applyAiDiffItems(indices),
+  );
+  ipcMain.handle(IPC_CHANNELS.discardAiDiffItems, (_e, indices: number[]) =>
+    session.discardAiDiffItems(indices),
+  );
   ipcMain.handle(IPC_CHANNELS.rejectAiDiff, () => session.rejectAiDiff());
   ipcMain.handle(IPC_CHANNELS.getActivity, () => session.getActivity());
   ipcMain.handle(IPC_CHANNELS.getConfig, () => session.getConfig());

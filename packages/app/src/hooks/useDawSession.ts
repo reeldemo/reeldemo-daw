@@ -75,11 +75,37 @@ export function useDawSession() {
     setStatus('Accepted all AI Diff changes.');
   }, [bridge, refresh]);
 
+  const applyAiDiffItems = useCallback(
+    async (indices: number[]) => {
+      await bridge.applyAiDiffItems(indices);
+      await refresh();
+      setStatus(`Applied ${indices.length} AI Diff change(s).`);
+    },
+    [bridge, refresh],
+  );
+
+  const discardAiDiffItems = useCallback(
+    async (indices: number[]) => {
+      await bridge.discardAiDiffItems(indices);
+      await refresh();
+      setStatus(`Discarded ${indices.length} AI Diff change(s).`);
+    },
+    [bridge, refresh],
+  );
+
   const rejectAiDiff = useCallback(async () => {
     await bridge.rejectAiDiff();
     await refresh();
     setStatus('Discarded AI proposal.');
   }, [bridge, refresh]);
+
+  const dispatch = useCallback(
+    async (cmd: Parameters<DawBridge['dispatch']>[0]) => {
+      await bridge.dispatch(cmd);
+      await refresh();
+    },
+    [bridge, refresh],
+  );
 
   const setDirectApply = useCallback(
     async (enabled: boolean) => {
@@ -115,7 +141,10 @@ export function useDawSession() {
     refresh,
     runAiGeneration,
     acceptAiDiff,
+    applyAiDiffItems,
+    discardAiDiffItems,
     rejectAiDiff,
+    dispatch,
     setDirectApply,
     playPreview,
     undoLast,

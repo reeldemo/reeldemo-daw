@@ -11,6 +11,8 @@ import {
 
 import {
   acceptAiDiff,
+  aiDiffWithoutItems,
+  applyDiffItemsToProject,
   computeAiDiff,
   rejectAiDiff,
   type AiDiff,
@@ -55,6 +57,14 @@ function summarizeCommand(cmd: Command): string {
       return `delete clip ${cmd.payload.clipId}`;
     case 'write_notes':
       return `write ${cmd.payload.notes.length} notes`;
+    case 'add_note':
+      return `add note pitch ${cmd.payload.note.pitch}`;
+    case 'update_notes':
+      return `update ${cmd.payload.updates.length} note(s)`;
+    case 'delete_notes':
+      return `delete ${cmd.payload.noteIds.length} note(s)`;
+    case 'quantize_clip':
+      return `quantize clip ${cmd.payload.clipId} grid ${cmd.payload.gridBeats}`;
     case 'set_tempo':
       return `set tempo ${cmd.payload.tempo}`;
     case 'set_time_signature':
@@ -126,6 +136,48 @@ export function acceptPendingAiDiff(state: CommandBusState): Project | null {
   return next;
 }
 
+export function applyPendingAiDiffItems(state: CommandBusState, indices: number[]): Project | null {
+  const diff = state.pendingAiDiff;
+  if (!diff || indices.length === 0) return null;
+  const base = getProject(state);
+  const next = applyDiffItemsToProject(base, diff, indices);
+  historyPush(state.history, next);
+  const remaining = aiDiffWithoutItems(diff, indices);
+  state.pendingAiDiff = remaining;
+  state.activity.push(
+    createActivityEntry(
+      { kind: 'user', id: 'user', displayName: 'You' },
+      'update_notes',
+      `applied ${indices.length} AI Diff item(s)`,
+    ),
+  );
+  return next;
+}
+
+export function discardPendingAiDiffItems(state: CommandBusState, indices: number[]): Project | null {
+  const diff = state.pendingAiDiff;
+  if (!diff || indices.length === 0) return null;
+  const remaining = aiDiffWithoutItems(diff, indices);
+  state.pendingAiDiff = remaining;
+  state.activity.push(
+    createActivityEntry(
+      { kind: 'user', id: 'user', displayName: 'You' },
+      'delete_notes',
+      `discarded ${indices.length} AI Diff item(s)`,
+    ),
+  );
+  return getProject(state);
+}
+
+/** Apply a single diff item as user commands (one undo step). */
+export function applyPendingAiDiffItem(state: CommandBusState, index: number): Project | null {
+  return applyPendingAiDiffItems(state, [index]);
+}
+
+export function discardPendingAiDiffItem(state: CommandBusState, index: number): Project | null {
+  return discardPendingAiDiffItems(state, [index]);
+}
+
 export function rejectPendingAiDiff(state: CommandBusState): Project | null {
   const diff = state.pendingAiDiff;
   if (!diff) return null;
@@ -157,6 +209,10 @@ export const COMMAND_NAMES: CommandName[] = [
   'add_clip',
   'delete_clip',
   'write_notes',
+  'add_note',
+  'update_notes',
+  'delete_notes',
+  'quantize_clip',
   'set_tempo',
   'set_time_signature',
   'set_track_mute',
