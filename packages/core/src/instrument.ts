@@ -6,6 +6,7 @@ const PRESET_BY_TRACK_TYPE: Record<TrackType, InstrumentPresetId> = {
   synth: 'synth.basic',
   drums: 'drums.basic',
   bass: 'bass.basic',
+  audio: 'synth.basic',
 };
 
 export function presetIdForTrackType(type: TrackType): InstrumentPresetId {
@@ -18,6 +19,7 @@ export function defaultInstrumentForTrackType(type: TrackType): TrackInstrument 
 
 export function inferTrackTypeFromName(name: string): TrackType {
   const lower = name.trim().toLowerCase();
+  if (/\b(audio|sample|vocal)\b/.test(lower)) return 'audio';
   if (/\bdrum(s)?\b/.test(lower)) return 'drums';
   if (/\bbass\b/.test(lower)) return 'bass';
   return 'synth';

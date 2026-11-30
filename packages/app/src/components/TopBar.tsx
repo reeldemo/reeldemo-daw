@@ -45,8 +45,13 @@ export function TopBar({
     <header className="top-bar">
       <div className="top-bar__brand">
         <strong>Reeldemo</strong>
-        <span className="muted">
-          {project.name} · {Math.round(project.tempo)} BPM
+        <span className="muted" title="Tempo map and time signature at bar 1">
+          {project.name} · {Math.round(project.tempo)} BPM · {project.timeSignature.numerator}/
+          {project.timeSignature.denominator}
+          {project.tempoMap.length > 1 ? ` · ${project.tempoMap.length} tempo changes` : ''}
+          {project.timeSignatureMap.length > 1
+            ? ` · ${project.timeSignatureMap.length} meter changes`
+            : ''}
         </span>
       </div>
       <ModeLadder active={modeRung} onChange={onModeChange} />

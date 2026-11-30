@@ -14,6 +14,17 @@ import {
   removeClip,
   removeTrack,
   setTempo,
+  setTimeSignature,
+  addTempoEvent,
+  moveTempoEvent,
+  removeTempoEvent,
+  addTimeSignatureEvent,
+  moveTimeSignatureEvent,
+  removeTimeSignatureEvent,
+  addMarker,
+  renameMarker,
+  moveMarker,
+  removeMarker,
   stopAllSessionSlots,
   writeNotes,
   type AudioClip,
@@ -174,12 +185,89 @@ function applyOne(project: Project, cmd: Command): string[] {
       setTempo(project, cmd.payload.tempo);
       return created;
     case 'set_time_signature':
-      project.timeSignature = {
+      setTimeSignature(project, {
         numerator: cmd.payload.numerator,
         denominator: cmd.payload.denominator,
-      };
+      });
+      return created;
+    case 'add_tempo_event': {
+      const ev = addTempoEvent(project, {
+        id: cmd.payload.eventId,
+        positionBeat: cmd.payload.positionBeat,
+        bpm: cmd.payload.bpm,
+      });
+      created.push(ev.id);
       project.updatedAt = new Date().toISOString();
       return created;
+    }
+    case 'move_tempo_event':
+      moveTempoEvent(project, cmd.payload.eventId, cmd.payload.positionBeat);
+      project.updatedAt = new Date().toISOString();
+      return created;
+    case 'remove_tempo_event':
+      removeTempoEvent(project, cmd.payload.eventId);
+      project.updatedAt = new Date().toISOString();
+      return created;
+    case 'add_time_signature_event': {
+      const ev = addTimeSignatureEvent(project, {
+        id: cmd.payload.eventId,
+        positionBar: cmd.payload.positionBar,
+        numerator: cmd.payload.numerator,
+        denominator: cmd.payload.denominator,
+      });
+      created.push(ev.id);
+      project.updatedAt = new Date().toISOString();
+      return created;
+    }
+    case 'move_time_signature_event':
+      moveTimeSignatureEvent(project, cmd.payload.eventId, cmd.payload.positionBar);
+      project.updatedAt = new Date().toISOString();
+      return created;
+    case 'remove_time_signature_event':
+      removeTimeSignatureEvent(project, cmd.payload.eventId);
+      project.updatedAt = new Date().toISOString();
+      return created;
+    case 'add_marker': {
+      const m = addMarker(project, {
+        id: cmd.payload.markerId,
+        name: cmd.payload.name,
+        positionBeat: cmd.payload.positionBeat,
+        color: cmd.payload.color,
+      });
+      created.push(m.id);
+      project.updatedAt = new Date().toISOString();
+      return created;
+    }
+    case 'rename_marker':
+      renameMarker(project, cmd.payload.markerId, cmd.payload.name);
+      project.updatedAt = new Date().toISOString();
+      return created;
+    case 'move_marker':
+      moveMarker(project, cmd.payload.markerId, cmd.payload.positionBeat);
+      project.updatedAt = new Date().toISOString();
+      return created;
+    case 'remove_marker':
+      removeMarker(project, cmd.payload.markerId);
+      project.updatedAt = new Date().toISOString();
+      return created;
+    case 'create_audio_track': {
+      const trackId = cmd.payload.trackId ?? createId('trk');
+      const track: Track = {
+        id: trackId,
+        name: cmd.payload.name,
+        type: 'audio',
+        color: cmd.payload.color ?? '#5a6a78',
+        muted: false,
+        solo: false,
+        volume: 0.8,
+        pan: 0,
+        instrument: defaultTrackFields(cmd.payload.name, 'audio').instrument,
+        clipIds: [],
+      };
+      addTrack(project, track);
+      created.push(trackId);
+      return created;
+    }
     case 'set_track_mute': {
       const track = project.tracks.find((t) => t.id === cmd.payload.trackId);
       if (!track) throw new Error(`Track not found: ${cmd.payload.trackId}`);

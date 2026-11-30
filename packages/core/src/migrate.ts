@@ -1,7 +1,9 @@
 import { DEFAULT_SAMPLE_RATE, defaultInstrumentForTrackType, inferTrackTypeFromName } from './instrument.js';
+import { defaultTempoMap, defaultTimeSignatureMap } from './map-helpers.js';
 import {
   LEGACY_PROJECT_SCHEMA_VERSION,
   PROJECT_SCHEMA_VERSION,
+  SCHEMA_V2_VERSION,
   type AudioClip,
   type Clip,
   type MidiClip,
@@ -97,13 +99,26 @@ function migrateTrack(track: WireV1Track): Track {
   };
 }
 
-export function migrateV1ProjectToV2(v1: WireV1Project): Project {
+export interface WireV2Project {
+  schemaVersion: typeof SCHEMA_V2_VERSION;
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+  tempo: number;
+  timeSignature: TimeSignature;
+  tracks: Track[];
+  clips: Record<string, Clip>;
+  session?: SessionView;
+}
+
+export function migrateV1ProjectToV2(v1: WireV1Project): WireV2Project {
   const clips: Record<string, Clip> = {};
   for (const [id, wireClip] of Object.entries(v1.clips)) {
     clips[id] = migrateClip(wireClip, v1.tempo);
   }
   return {
-    schemaVersion: PROJECT_SCHEMA_VERSION,
+    schemaVersion: SCHEMA_V2_VERSION,
     id: v1.id,
     name: v1.name,
     createdAt: v1.createdAt,
@@ -114,6 +129,34 @@ export function migrateV1ProjectToV2(v1: WireV1Project): Project {
     clips,
     session: v1.session ? structuredClone(v1.session) : undefined,
   };
+}
+
+export function migrateV2ProjectToV3(v2: WireV2Project): Project {
+  return {
+    schemaVersion: PROJECT_SCHEMA_VERSION,
+    id: v2.id,
+    name: v2.name,
+    createdAt: v2.createdAt,
+    updatedAt: v2.updatedAt,
+    tempo: v2.tempo,
+    timeSignature: { ...v2.timeSignature },
+    tempoMap: defaultTempoMap(v2.tempo),
+    timeSignatureMap: defaultTimeSignatureMap(v2.timeSignature),
+    markers: [],
+    tracks: v2.tracks.map((t) => structuredClone(t)),
+    clips: structuredClone(v2.clips),
+    session: v2.session ? structuredClone(v2.session) : undefined,
+  };
+}
+
+export function migrateV1ProjectToV3(v1: WireV1Project): Project {
+  return migrateV2ProjectToV3(migrateV1ProjectToV2(v1));
+}
+
+export function isWireV2Project(value: unknown): value is WireV2Project {
+  if (!value || typeof value !== 'object') return false;
+  const record = value as { schemaVersion?: number };
+  return record.schemaVersion === SCHEMA_V2_VERSION;
 }
 
 export function isWireV1Project(value: unknown): value is WireV1Project {

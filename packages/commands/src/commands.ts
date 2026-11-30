@@ -13,6 +13,17 @@ export type CommandName =
   | 'quantize_clip'
   | 'set_tempo'
   | 'set_time_signature'
+  | 'add_tempo_event'
+  | 'move_tempo_event'
+  | 'remove_tempo_event'
+  | 'add_time_signature_event'
+  | 'move_time_signature_event'
+  | 'remove_time_signature_event'
+  | 'add_marker'
+  | 'rename_marker'
+  | 'move_marker'
+  | 'remove_marker'
+  | 'create_audio_track'
   | 'set_track_mute'
   | 'set_track_volume'
   | 'set_track_instrument'
@@ -104,6 +115,64 @@ export interface SetTimeSignaturePayload {
   denominator: number;
 }
 
+export interface AddTempoEventPayload {
+  eventId?: string;
+  positionBeat: number;
+  bpm: number;
+}
+
+export interface MoveTempoEventPayload {
+  eventId: string;
+  positionBeat: number;
+}
+
+export interface RemoveTempoEventPayload {
+  eventId: string;
+}
+
+export interface AddTimeSignatureEventPayload {
+  eventId?: string;
+  positionBar: number;
+  numerator: number;
+  denominator: number;
+}
+
+export interface MoveTimeSignatureEventPayload {
+  eventId: string;
+  positionBar: number;
+}
+
+export interface RemoveTimeSignatureEventPayload {
+  eventId: string;
+}
+
+export interface AddMarkerPayload {
+  markerId?: string;
+  name: string;
+  positionBeat: number;
+  color?: string;
+}
+
+export interface RenameMarkerPayload {
+  markerId: string;
+  name: string;
+}
+
+export interface MoveMarkerPayload {
+  markerId: string;
+  positionBeat: number;
+}
+
+export interface RemoveMarkerPayload {
+  markerId: string;
+}
+
+export interface CreateAudioTrackPayload {
+  trackId?: string;
+  name: string;
+  color?: string;
+}
+
 export interface SetTrackMutePayload {
   trackId: string;
   muted: boolean;
@@ -175,6 +244,17 @@ export interface CommandPayloadMap {
   quantize_clip: QuantizeClipPayload;
   set_tempo: SetTempoPayload;
   set_time_signature: SetTimeSignaturePayload;
+  add_tempo_event: AddTempoEventPayload;
+  move_tempo_event: MoveTempoEventPayload;
+  remove_tempo_event: RemoveTempoEventPayload;
+  add_time_signature_event: AddTimeSignatureEventPayload;
+  move_time_signature_event: MoveTimeSignatureEventPayload;
+  remove_time_signature_event: RemoveTimeSignatureEventPayload;
+  add_marker: AddMarkerPayload;
+  rename_marker: RenameMarkerPayload;
+  move_marker: MoveMarkerPayload;
+  remove_marker: RemoveMarkerPayload;
+  create_audio_track: CreateAudioTrackPayload;
   set_track_mute: SetTrackMutePayload;
   set_track_volume: SetTrackVolumePayload;
   set_track_instrument: SetTrackInstrumentPayload;
@@ -208,6 +288,17 @@ export function isCommandName(value: string): value is CommandName {
     'quantize_clip',
     'set_tempo',
     'set_time_signature',
+    'add_tempo_event',
+    'move_tempo_event',
+    'remove_tempo_event',
+    'add_time_signature_event',
+    'move_time_signature_event',
+    'remove_time_signature_event',
+    'add_marker',
+    'rename_marker',
+    'move_marker',
+    'remove_marker',
+    'create_audio_track',
     'set_track_mute',
     'set_track_volume',
     'set_track_instrument',

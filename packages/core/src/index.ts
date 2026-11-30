@@ -8,3 +8,5 @@ export * from './license-gate.js';
 export * from './session.js';
 export * from './session-assign.js';
 export * from './bytes.js';
+export * from './tempo-map.js';
+export * from './map-helpers.js';
