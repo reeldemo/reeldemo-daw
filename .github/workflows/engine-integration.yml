@@ -35,14 +35,33 @@ jobs:
           set -euo pipefail
           mkdir -p vendor
           rm -rf vendor/reeldemo-engine
+
+          finalize_engine_checkout() {
+            git -C vendor/reeldemo-engine checkout "${{ env.ENGINE_SHA }}"
+            test "$(git -C vendor/reeldemo-engine rev-parse HEAD)" = "${{ env.ENGINE_SHA }}"
+          }
+
           if [ -n "${ENGINE_GIT_URL}" ]; then
             git clone "${ENGINE_GIT_URL}" vendor/reeldemo-engine
-          else
-            GIT_SSH_COMMAND="ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new" \
-              git clone git@github.com:reeldemo/reeldemo-engine.git vendor/reeldemo-engine
+            finalize_engine_checkout
+            exit 0
           fi
-          git -C vendor/reeldemo-engine checkout "${{ env.ENGINE_SHA }}"
-          git -C vendor/reeldemo-engine rev-parse HEAD
+
+          # Same self-hosted runner often holds reeldemo-engine's Actions worktree;
+          # sibling path avoids embedding machine-specific paths in the workflow.
+          WORK_ROOT="$(dirname "$(dirname "$GITHUB_WORKSPACE")")"
+          ENGINE_MIRROR="${WORK_ROOT}/reeldemo-engine/reeldemo-engine"
+          if [ -d "${ENGINE_MIRROR}/.git" ]; then
+            git -C "${ENGINE_MIRROR}" fetch --depth 1 origin "${{ env.ENGINE_SHA }}" || true
+            git clone --no-hardlinks "file://${ENGINE_MIRROR}" vendor/reeldemo-engine
+            if finalize_engine_checkout; then
+              exit 0
+            fi
+            rm -rf vendor/reeldemo-engine
+          fi
+
+          echo "Set Actions secret REELDEMO_ENGINE_GIT_URL to an HTTPS clone URL with read access to reeldemo/reeldemo-engine." >&2
+          exit 1
 
       - name: Checkout lic at pinned SHA
         working-directory: ${{ env.ENGINE_ROOT }}
