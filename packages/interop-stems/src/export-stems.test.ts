@@ -74,8 +74,7 @@ describe('exportStems', () => {
     expect(result.skippedAudioTrackIds).toHaveLength(1);
     expect(result.skippedAudioTracks[0]?.trackName).toBe('Vox Audio');
     const sampleRate = readWavSampleRate(result.files[0]!.data);
-    const expectedDataBytes =
-      projectRenderLengthSamples(project, sampleRate, 0.5) * 2 * (16 / 8);
+    const expectedDataBytes = projectRenderLengthSamples(project, sampleRate, 0.5) * 4;
     const expectedRate = sampleRate;
     for (const file of result.files) {
       expect(wavIsRiff(file.data)).toBe(true);
@@ -127,7 +126,7 @@ describe('exportStems', () => {
     expect(result.files).toHaveLength(1);
     const wav = result.files[0]!.data;
     const sr = readWavSampleRate(wav);
-    expect(readWavDataByteLength(wav)).toBe(projectRenderLengthSamples(project, sr, 0) * 2);
+    expect(readWavDataByteLength(wav)).toBe(projectRenderLengthSamples(project, sr, 0) * 4);
     await engine.disconnect();
   });
 });
