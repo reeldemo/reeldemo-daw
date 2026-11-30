@@ -65,6 +65,7 @@ jobs:
           LIC_GIT_URL: ${{ secrets.LIC_GIT_URL }}
         run: |
           set -euo pipefail
+          rm -rf lic
           git clone "${LIC_GIT_URL}" lic
           cd lic && git checkout "${{ env.LIC_SHA }}" && git rev-parse HEAD
 
