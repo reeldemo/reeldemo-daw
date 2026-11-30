@@ -19,6 +19,7 @@
   "dependencies": {
     "@reeldemo/commands": "workspace:*",
     "@reeldemo/core": "workspace:*",
+    "@reeldemo/interop-core": "workspace:*",
     "@reeldemo/python-engine": "workspace:*"
   }
 }

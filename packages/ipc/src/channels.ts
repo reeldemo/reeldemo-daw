@@ -1,5 +1,6 @@
 import type { AiDiff, ActivityEntry, BusConfig, Command } from '@reeldemo/commands';
 import type { LicenseGateSnapshot, Project } from '@reeldemo/core';
+import type { ImportReport } from '@reeldemo/interop-core';
 import type { PythonEngineHealth } from '@reeldemo/python-engine';
 import type { JobRecord } from '@reeldemo/commands';
 
@@ -120,7 +121,7 @@ export interface IpcApi {
     byteLength: number;
     data: string;
     suggestedFilename: string;
-    report: { mapped: string[]; dropped: string[]; warnings: string[] };
+    report: ImportReport;
   }>;
   saveMixdown(payload: {
     dataBase64: string;
