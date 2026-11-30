@@ -13,3 +13,20 @@ export interface PlayOptions {
   startBeat?: number;
   endBeat?: number;
 }
+
+export type RenderBufferFormat = 'int16' | 'float32';
+
+export interface RenderResult {
+  sampleRate: number;
+  channels: number;
+  format: RenderBufferFormat;
+  samples: Int16Array | Float32Array;
+}
+
+/** Offline engines that render a full mix buffer (native AI engine or stub fallback). */
+export interface ProjectRenderEngine extends AudioEngine {
+  renderProjectOffline(
+    project: Project,
+    format?: RenderBufferFormat,
+  ): Promise<RenderResult>;
+}

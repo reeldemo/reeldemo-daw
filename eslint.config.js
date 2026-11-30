@@ -11,6 +11,7 @@ export default tseslint.config(
       '**/release/**',
       '**/node_modules/**',
       'packages/app/**',
+      'packages/native-engine/scripts/**',
     ],
   },
 );

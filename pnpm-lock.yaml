@@ -139,6 +139,16 @@ importers:
         specifier: ^5.7.2
         version: 5.9.3
 
+  packages/engine-protocol:
+    dependencies:
+      '@reeldemo/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      vitest:
+        specifier: ^2.1.8
+        version: 2.1.9(@types/node@22.20.7)(jsdom@25.0.1)
+
   packages/ipc:
     dependencies:
       '@reeldemo/commands':
@@ -163,6 +173,25 @@ importers:
         specifier: workspace:*
         version: link:../core
     devDependencies:
+      vitest:
+        specifier: ^2.1.8
+        version: 2.1.9(@types/node@22.20.7)(jsdom@25.0.1)
+
+  packages/native-engine:
+    dependencies:
+      '@reeldemo/audio':
+        specifier: workspace:*
+        version: link:../audio
+      '@reeldemo/core':
+        specifier: workspace:*
+        version: link:../core
+      '@reeldemo/engine-protocol':
+        specifier: workspace:*
+        version: link:../engine-protocol
+    devDependencies:
+      '@types/node':
+        specifier: ^22.10.1
+        version: 22.20.7
       vitest:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@22.20.7)(jsdom@25.0.1)
