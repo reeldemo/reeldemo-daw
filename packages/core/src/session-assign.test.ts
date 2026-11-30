@@ -1,4 +1,4 @@
-import { addClip, addTrack, createEmptyProject } from './project.js';
+import { addClip, addTrack, createEmptyProject, defaultTrackFields } from './project.js';
 import { assignClipsToFirstFreeScene, findFirstFreeSlotIndex } from './session-assign.js';
 import { describe, expect, it } from 'vitest';
 
@@ -12,6 +12,7 @@ describe('session assign', () => {
       muted: false,
       solo: false,
       volume: 1,
+      ...defaultTrackFields('Drums', 'drums'),
     });
     expect(findFirstFreeSlotIndex(project, track.id)).toBe(0);
   });
@@ -25,6 +26,7 @@ describe('session assign', () => {
       muted: false,
       solo: false,
       volume: 1,
+      ...defaultTrackFields('Drums', 'drums'),
     });
     const bass = addTrack(project, {
       id: 'b',
@@ -33,6 +35,7 @@ describe('session assign', () => {
       muted: false,
       solo: false,
       volume: 1,
+      ...defaultTrackFields('Bass', 'bass'),
     });
     addClip(project, {
       id: 'c1',

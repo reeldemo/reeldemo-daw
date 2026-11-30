@@ -26,7 +26,9 @@ import {
 } from './bus.js';
 import type { GenerateSketchOptions, SketchContext } from '@reeldemo/ai-provider';
 
-import { startAiSketchJob, type AiSketchJobRequest } from './ai-provider-jobs.js';
+import { startAiGeneration, type AiGenerationOptions } from './ai-generation.js';
+import { getAiProviderInfo } from './ai-provider-info.js';
+import { startAiSketchJob as enqueueAiSketchJob, type AiSketchJobRequest } from './ai-provider-jobs.js';
 import type { JobRecord } from './jobs.js';
 import { stubAiCommandBatch } from './stub-ai-generator.js';
 
@@ -149,6 +151,14 @@ export class DawSession {
     return this.state.jobs.cancelJob(id);
   }
 
+  getJobStore() {
+    return this.state.jobs;
+  }
+
+  getAiProviderInfo(env?: Record<string, string | undefined>) {
+    return getAiProviderInfo(env);
+  }
+
   /**
    * Long-running AI sketch job (A1 provider). Does not replace `runStubAiGeneration`.
    */
@@ -161,7 +171,15 @@ export class DawSession {
       throw new Error('AI generation is locked after trial');
     }
     const request: AiSketchJobRequest = { prompt, context, generateOptions: generateOptions ?? { mode: 'stub' } };
-    return startAiSketchJob(this.state.jobs, request);
+    return enqueueAiSketchJob(this, request);
+  }
+
+  /** Real symbolic AI generation with optional offline fallback → AI Diff. */
+  runAiGeneration(prompt: string, actor: Command['actor'], options?: AiGenerationOptions) {
+    if (!this.license.canUseAiGeneration()) {
+      throw new Error('AI generation is locked after trial');
+    }
+    return startAiGeneration(this, prompt, actor, options);
   }
 
   async exportProject(): Promise<ExportWavResult & { data: string }> {

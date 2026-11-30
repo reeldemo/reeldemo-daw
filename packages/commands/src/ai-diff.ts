@@ -262,8 +262,16 @@ export function buildAiDiffAudibleProject(diff: AiDiff, includeExisting: boolean
       if (item.kind === 'added' && item.after) {
         addClip(next, item.after);
       } else if (item.kind === 'changed' && item.after) {
-        if (next.clips[item.clipId]) {
-          next.clips[item.clipId] = { ...item.after, notes: [...item.after.notes] };
+        const existing = next.clips[item.clipId];
+        if (existing) {
+          if (isMidiClip(item.after) && isMidiClip(existing)) {
+            next.clips[item.clipId] = {
+              ...item.after,
+              notes: [...item.after.notes],
+            };
+          } else {
+            next.clips[item.clipId] = item.after;
+          }
         } else {
           addClip(next, item.after);
         }

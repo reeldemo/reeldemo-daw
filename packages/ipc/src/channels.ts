@@ -16,6 +16,8 @@ export const IPC_CHANNELS = {
   rejectAiDiff: 'daw:rejectAiDiff',
   getActivity: 'daw:getActivity',
   runStubAiGeneration: 'daw:runStubAiGeneration',
+  runAiGeneration: 'daw:runAiGeneration',
+  getAiProviderInfo: 'daw:getAiProviderInfo',
   getConfig: 'daw:getConfig',
   setAiApplyMode: 'daw:setAiApplyMode',
   getLicense: 'daw:getLicense',
@@ -49,6 +51,20 @@ export interface IpcApi {
     project: Project;
     pendingAiDiff: AiDiff | null;
     blocked: boolean;
+  }>;
+  runAiGeneration(
+    prompt: string,
+    options?: {
+      selectedTrackId?: string;
+      selectedClipId?: string;
+      selectionStartBeat?: number;
+      selectionEndBeat?: number;
+    },
+  ): Promise<{ jobId: string; mode: 'client' | 'offline' }>;
+  getAiProviderInfo(): Promise<{
+    configured: boolean;
+    model?: string;
+    showMinimaxCredit: boolean;
   }>;
   getConfig(): Promise<BusConfig>;
   setAiApplyMode(mode: BusConfig['aiApplyMode']): Promise<void>;

@@ -456,6 +456,42 @@ select {
   align-items: center;
 }
 
+.about-dialog {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.about-dialog__panel {
+  background: var(--surface-elevated, #1a1a1f);
+  border: 1px solid var(--border, #333);
+  border-radius: 12px;
+  padding: 1.5rem 2rem;
+  max-width: 420px;
+}
+
+.about-dialog__credit {
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+  color: var(--text-muted, #a1a1aa);
+}
+
+.ai-credit {
+  font-size: 0.75rem;
+  color: var(--text-muted, #a1a1aa);
+  margin-top: 0.5rem;
+}
+
+.ai-offline-badge {
+  font-size: 0.75rem;
+  color: #fbbf24;
+  margin-left: 0.5rem;
+}
+
 .piano-roll__snap {
   display: flex;
   gap: 4px;

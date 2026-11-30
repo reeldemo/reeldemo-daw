@@ -3,6 +3,7 @@ import {
   addTrack,
   createEmptyProject,
   createId,
+  defaultTrackFields,
 } from '@reeldemo/core';
 import { describe, expect, it } from 'vitest';
 
@@ -24,6 +25,7 @@ describe('NativeRenderEngine', () => {
       muted: false,
       solo: false,
       volume: 1,
+      ...defaultTrackFields('AI Keys', 'synth'),
     });
     addClip(project, {
       id: 'c1',

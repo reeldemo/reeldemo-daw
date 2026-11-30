@@ -1,4 +1,10 @@
-import { addClip, addTrack, createEmptyProject, createId } from '@reeldemo/core';
+import {
+  addClip,
+  addTrack,
+  createEmptyProject,
+  createId,
+  defaultTrackFields,
+} from '@reeldemo/core';
 import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_SAMPLE_RATE } from './constants.js';
@@ -15,6 +21,7 @@ describe('projectToRenderRequest', () => {
       muted: false,
       solo: false,
       volume: 0.5,
+      ...defaultTrackFields('AI Bass', 'bass'),
     });
     addClip(project, {
       id: 'c1',

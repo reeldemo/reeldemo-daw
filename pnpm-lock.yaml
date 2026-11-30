@@ -29,6 +29,9 @@ importers:
 
   packages/ai-provider:
     dependencies:
+      '@reeldemo/music-theory':
+        specifier: workspace:*
+        version: link:../music-theory
       zod:
         specifier: ^3.24.1
         version: 3.25.76
@@ -188,6 +191,12 @@ importers:
       '@reeldemo/core':
         specifier: workspace:*
         version: link:../core
+    devDependencies:
+      vitest:
+        specifier: ^2.1.8
+        version: 2.1.9(@types/node@22.20.7)(jsdom@25.0.1)
+
+  packages/music-theory:
     devDependencies:
       vitest:
         specifier: ^2.1.8

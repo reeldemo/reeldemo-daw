@@ -17,6 +17,30 @@ export interface LicenseUi {
   trialDaysRemaining: number;
 }
 
+export interface AiProviderUi {
+  configured: boolean;
+  model?: string;
+  showMinimaxCredit: boolean;
+}
+
+async function waitForJob(
+  bridge: DawBridge,
+  jobId: string,
+  onProgress?: (message: string, progress?: number) => void,
+): Promise<'completed' | 'failed' | 'cancelled'> {
+  const deadline = Date.now() + 120_000;
+  while (Date.now() < deadline) {
+    const job = await bridge.getJob(jobId);
+    if (!job) return 'failed';
+    if (job.message) onProgress?.(job.message, job.progress);
+    if (job.status === 'completed') return 'completed';
+    if (job.status === 'failed') return 'failed';
+    if (job.status === 'cancelled') return 'cancelled';
+    await new Promise((r) => setTimeout(r, 80));
+  }
+  return 'failed';
+}
+
 export function useDawSession() {
   const bridge = useMemo(() => getDawBridge(), []);
   const [project, setProject] = useState<Project | null>(null);
@@ -27,19 +51,24 @@ export function useDawSession() {
   const [status, setStatus] = useState('');
   const [exportStatus, setExportStatus] = useState('');
   const [modeRung, setModeRung] = useState<ModeRung>('arrange');
+  const [aiProvider, setAiProvider] = useState<AiProviderUi | null>(null);
+  const [aiJobMessage, setAiJobMessage] = useState<string | undefined>();
+  const [activeJobId, setActiveJobId] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    const [p, diff, act, lic, cfg] = await Promise.all([
+    const [p, diff, act, lic, cfg, provider] = await Promise.all([
       bridge.getProject(),
       bridge.getPendingAiDiff(),
       bridge.getActivity(),
       bridge.getLicense(),
       bridge.getConfig(),
+      bridge.getAiProviderInfo(),
     ]);
     setProject(p);
     setPendingAiDiff(diff);
     setActivity(act);
     setConfig(cfg);
+    setAiProvider(provider);
     const ends = new Date(lic.trialEndsAt);
     const days = Math.max(0, Math.ceil((ends.getTime() - Date.now()) / (24 * 60 * 60 * 1000)));
     setLicense({
@@ -60,17 +89,51 @@ export function useDawSession() {
         setStatus('AI generation is locked after trial.');
         return;
       }
-      setStatus('AI is composing editable clips…');
-      const res = await bridge.runStubAiGeneration(prompt);
-      await refresh();
+
+      const engineLabel = aiProvider?.configured
+        ? `OpenAI-compatible · ${aiProvider.model}`
+        : 'Offline demo';
+
       setStatus(
-        res.pendingAiDiff
-          ? 'Review AI Diff — Accept all, review each item, or discard.'
-          : 'AI changes applied.',
+        aiProvider?.configured
+          ? 'AI is composing editable clips…'
+          : 'Offline demo — composing deterministic sketch…',
       );
+      setAiJobMessage(`Generating… (${engineLabel})`);
+
+      const { jobId } = await bridge.runAiGeneration(prompt, {
+        selectedClipId: undefined,
+      });
+      setActiveJobId(jobId);
+
+      const outcome = await waitForJob(bridge, jobId, (message, progress) => {
+        setAiJobMessage(message + (progress !== undefined ? ` (${Math.round(progress * 100)}%)` : ''));
+      });
+
+      await refresh();
+      setActiveJobId(null);
+
+      if (outcome === 'completed') {
+        setStatus('Review AI Diff — Accept all, review each item, or discard.');
+        setAiJobMessage('Sketch ready — staged as AI Diff.');
+      } else if (outcome === 'cancelled') {
+        setStatus('AI generation cancelled.');
+        setAiJobMessage(undefined);
+      } else {
+        const job = await bridge.getJob(jobId);
+        setStatus(job?.error ?? 'AI generation failed.');
+        setAiJobMessage(undefined);
+      }
+
     },
-    [bridge, license?.canUseAiGeneration, refresh],
+    [aiProvider?.configured, aiProvider?.model, bridge, license?.canUseAiGeneration, refresh],
   );
+
+  const cancelActiveJob = useCallback(async () => {
+    if (!activeJobId) return;
+    await bridge.cancelJob(activeJobId);
+    setStatus('Cancelling AI job…');
+  }, [activeJobId, bridge]);
 
   const acceptAiDiff = useCallback(async () => {
     await bridge.acceptAiDiff();
@@ -179,6 +242,10 @@ export function useDawSession() {
     await refresh();
   }, [bridge, refresh]);
 
+  const engineLabel = aiProvider?.configured
+    ? `OpenAI-compatible · ${aiProvider.model}`
+    : 'Offline demo';
+
   return {
     bridge: bridge as DawBridge,
     project,
@@ -186,6 +253,9 @@ export function useDawSession() {
     activity,
     license,
     config,
+    aiProvider,
+    aiJobMessage,
+    engineLabel,
     status,
     setStatus,
     exportStatus,
@@ -194,6 +264,8 @@ export function useDawSession() {
     setModeRung,
     refresh,
     runAiGeneration,
+    cancelActiveJob,
+    activeJobId,
     acceptAiDiff,
     applyAiDiffItems,
     discardAiDiffItems,

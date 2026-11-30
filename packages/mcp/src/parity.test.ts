@@ -11,6 +11,6 @@ describe('MCP tool parity', () => {
   });
 
   it('includes job stubs', () => {
-    expect(JOB_TOOLS.map((t) => t.name)).toEqual(['get_job', 'cancel_job']);
+    expect(JOB_TOOLS.map((t) => t.name)).toEqual(['generate', 'get_job', 'cancel_job']);
   });
 });

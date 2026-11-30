@@ -1,18 +1,44 @@
-import type { OpenAiCompatibleClient } from './client.js';
-import { sketchContextSchema, sketchResultSchema, type SketchContext, type SketchResult } from './sketch-schema.js';
+import {
+  buildGroovesData,
+  inferGrooveFromPrompt,
+  harmonyPlan,
+  postProcessSketch,
+} from '@reeldemo/music-theory';
+import {
+  SKETCH_REPAIR_USER_PREFIX,
+  SYMBOLIC_SKETCH_SYSTEM_PROMPT,
+  buildSketchUserPayload,
+} from '@reeldemo/music-theory';
+import { ZodError } from 'zod';
 
-export type GenerateSketchMode = 'stub' | 'client';
+import type { OpenAiCompatibleClient } from './client.js';
+import {
+  sketchContextSchema,
+  sketchResultSchema,
+  type SketchContext,
+  type SketchResult,
+} from './sketch-schema.js';
+
+export type GenerateSketchMode = 'stub' | 'client' | 'offline';
 
 export interface GenerateSketchOptions {
   mode?: GenerateSketchMode;
   client?: OpenAiCompatibleClient;
   signal?: AbortSignal;
+  onProgress?: (progress: number, message: string) => void;
 }
 
-/**
- * Stub sketch generator (A1). Validates output with zod; does not replace `stubAiCommandBatch`.
- * In `stub` mode returns deterministic data; in `client` mode calls chat-completions JSON output.
- */
+export class SketchGenerationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'SketchGenerationError';
+  }
+}
+
+function formatZodError(err: ZodError): string {
+  return err.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+}
+
 export async function generateSketch(
   prompt: string,
   context: SketchContext = {},
@@ -21,67 +47,155 @@ export async function generateSketch(
   const ctx = sketchContextSchema.parse(context);
   const mode = options.mode ?? 'stub';
 
-  if (mode === 'stub' || !options.client) {
-    return stubSketch(prompt, ctx);
+  options.onProgress?.(0.05, 'Preparing generation');
+
+  let raw: SketchResult;
+  if (mode === 'client' && options.client) {
+    raw = await generateFromClient(prompt, ctx, options);
+  } else if (mode === 'offline' || mode === 'stub' || !options.client) {
+    raw = offlineStubSketch(prompt, ctx, mode === 'offline');
+  } else {
+    raw = offlineStubSketch(prompt, ctx, false);
   }
 
-  const system = [
-    'You produce music arrangement sketches as JSON only.',
-    'Include tracks, clips (with notes arrays), and a short summary.',
-  ].join(' ');
+  options.onProgress?.(0.85, 'Post-processing sketch');
+  const key = raw.key ?? ctx.key ?? harmonyPlan({ keyGuess: prompt }).key;
+  const modeName = raw.mode ?? ctx.mode ?? harmonyPlan({ keyGuess: prompt }).mode;
 
-  const userPayload = {
-    prompt,
-    context: ctx,
-  };
-
-  const raw = await options.client.chatCompletionJson<unknown>(
-    {
-      messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: JSON.stringify(userPayload) },
-      ],
-      response_format: { type: 'json_object' },
-    },
-    options.signal,
-  );
-
-  return sketchResultSchema.parse(raw);
+  const processed = postProcessSketch(raw, { key, mode: modeName });
+  options.onProgress?.(1, 'Sketch ready');
+  return sketchResultSchema.parse(processed);
 }
 
-function stubSketch(prompt: string, context: SketchContext): SketchResult {
-  const seed = hashString(prompt.trim().toLowerCase() || 'sketch');
-  const trackId = `trk_stub_${seed % 10_000}`;
-  const clipId = `clp_stub_${seed % 10_000}`;
-  const tempo = context.tempo ?? 120 + (seed % 10);
+async function generateFromClient(
+  prompt: string,
+  ctx: SketchContext,
+  options: GenerateSketchOptions,
+): Promise<SketchResult> {
+  const client = options.client!;
+  options.onProgress?.(0.15, 'Calling AI model');
 
+  const userPayload = buildSketchUserPayload(prompt, ctx);
+  let lastZod = '';
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const messages =
+      attempt === 0
+        ? [
+            { role: 'system' as const, content: SYMBOLIC_SKETCH_SYSTEM_PROMPT },
+            { role: 'user' as const, content: userPayload },
+          ]
+        : [
+            { role: 'system' as const, content: SYMBOLIC_SKETCH_SYSTEM_PROMPT },
+            { role: 'user' as const, content: userPayload },
+            {
+              role: 'user' as const,
+              content: `${SKETCH_REPAIR_USER_PREFIX}${lastZod}\n\nReturn fixed JSON only.`,
+            },
+          ];
+
+    const data = await client.chatCompletionJson<unknown>(
+      {
+        messages,
+        response_format: { type: 'json_object' },
+      },
+      options.signal,
+    );
+
+    try {
+      return sketchResultSchema.parse(data);
+    } catch (err) {
+      if (!(err instanceof ZodError)) throw err;
+      lastZod = formatZodError(err);
+      if (attempt === 1) {
+        throw new SketchGenerationError(`AI output failed validation: ${lastZod}`);
+      }
+      options.onProgress?.(0.45, 'Repairing AI JSON');
+    }
+  }
+
+  throw new SketchGenerationError('AI generation failed');
+}
+
+function offlineStubSketch(prompt: string, context: SketchContext, labeledOffline: boolean): SketchResult {
+  const seed = hashString(prompt.trim().toLowerCase() || 'sketch');
+  const groove = inferGrooveFromPrompt(prompt);
+  const harmony = harmonyPlan({ key: context.key, mode: context.mode, seed: seed % 4, keyGuess: prompt });
+  const tempo = context.tempo ?? 120 + (seed % 15);
+  const extendAt = context.extendFromBeat ?? context.selectionEndBeat ?? 0;
+
+  const drumTrackId = context.selectedTrackId && context.trackNames?.length ? context.selectedTrackId : `trk_drums_${seed % 1000}`;
+  const bassTrackId = `trk_bass_${seed % 1000}`;
+  const drumClipId = `clp_drums_${seed % 1000}`;
+  const bassClipId = `clp_bass_${seed % 1000}`;
+
+  const drumNotes = buildGrooveNotes(groove, extendAt);
+  const bassRoot = harmony.chordRootsMidi[0] ?? 36;
+  const bassNotes = [];
+  for (let bar = 0; bar < 4; bar++) {
+    const barStart = extendAt + bar * 4;
+    bassNotes.push(
+      { pitch: bassRoot, startBeat: barStart, durationBeats: 2, velocity: 90 },
+      { pitch: bassRoot + 7, startBeat: barStart + 2, durationBeats: 1.5, velocity: 85 },
+    );
+  }
+
+  const summaryPrefix = labeledOffline ? '[Offline demo] ' : '';
   return sketchResultSchema.parse({
-    summary: `Stub AI sketch for: ${prompt.slice(0, 80)}`,
+    summary: `${summaryPrefix}Stub sketch for: ${prompt.slice(0, 80)}`,
     tempo,
+    key: harmony.key,
+    mode: harmony.mode,
     tracks: [
       {
-        id: trackId,
-        name: 'Sketch Drums',
+        id: drumTrackId,
+        name: 'Drums',
+        type: 'drums',
+        presetId: 'drums.basic',
         color: '#3f595b',
+      },
+      {
+        id: bassTrackId,
+        name: 'Bass',
+        type: 'bass',
+        presetId: 'bass.basic',
+        color: '#a1a1aa',
       },
     ],
     clips: [
       {
-        id: clipId,
+        id: drumClipId,
         name: 'Drum pattern',
         kind: 'midi',
-        trackId,
-        startBeat: 0,
+        trackId: drumTrackId,
+        startBeat: extendAt,
         lengthBeats: 16,
-        notes: [
-          { pitch: 36, startBeat: 0, durationBeats: 0.25, velocity: 100 },
-          { pitch: 36, startBeat: 2, durationBeats: 0.25, velocity: 100 },
-          { pitch: 42, startBeat: 0.5, durationBeats: 0.1, velocity: 70 },
-        ],
+        notes: drumNotes,
+      },
+      {
+        id: bassClipId,
+        name: 'Bass line',
+        kind: 'midi',
+        trackId: bassTrackId,
+        startBeat: extendAt,
+        lengthBeats: 16,
+        notes: bassNotes,
       },
     ],
-    notes: 'A1 stub — wire to AI Diff in a follow-up PR.',
+    notes: labeledOffline
+      ? 'Offline demo — configure REELDEMO_AI_BASE_URL and REELDEMO_AI_MODEL for live AI.'
+      : undefined,
   });
+}
+
+function buildGrooveNotes(grooveId: ReturnType<typeof inferGrooveFromPrompt>, offsetBeat: number) {
+  const events = buildGroovesData()[grooveId].events;
+  return events.map(([start, pitch, dur, vel]) => ({
+    pitch,
+    startBeat: start + offsetBeat,
+    durationBeats: dur,
+    velocity: vel,
+  }));
 }
 
 function hashString(s: string): number {
