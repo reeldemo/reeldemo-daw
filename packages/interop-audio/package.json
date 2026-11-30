@@ -24,11 +24,11 @@
   "dependencies": {
     "@alexanderolsen/libsamplerate-js": "^2.1.2",
     "@audio/decode-aiff": "^1.0.2",
-    "@audio/decode-flac": "^1.0.1",
     "@audio/decode-wav": "^2.0.1",
     "@reeldemo/audio": "workspace:*",
     "@reeldemo/core": "workspace:*",
-    "@reeldemo/interop-core": "workspace:*"
+    "@reeldemo/interop-core": "workspace:*",
+    "libflacjs": "^5.6.0"
   },
   "devDependencies": {
     "vitest": "^2.1.8"
