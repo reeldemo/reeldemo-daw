@@ -266,6 +266,7 @@ export interface ExportStemsPayload {
   format?: 'wav' | 'flac';
   bitDepth?: 16 | 24;
   tailSeconds?: number;
+  includeMidi?: boolean;
 }
 
 export interface ExportMixdownPayload {

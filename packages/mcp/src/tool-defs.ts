@@ -344,6 +344,10 @@ const SCHEMAS: Record<CommandName, McpToolDef['inputSchema']> = {
       format: { type: 'string', enum: ['wav', 'flac'] },
       bitDepth: { type: 'integer', enum: [16, 24] },
       tailSeconds: { type: 'number' },
+      includeMidi: {
+        type: 'boolean',
+        description: 'Also write a type-0 .mid beside each stem',
+      },
     },
   },
   export_mixdown: {

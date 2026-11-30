@@ -201,6 +201,7 @@ export interface IpcApi {
     format?: 'wav' | 'flac';
     bitDepth?: 16 | 24;
     tailSeconds?: number;
+    includeMidi?: boolean;
   }): Promise<ExportStemsResult>;
   exportMixdown(options?: {
     format?: 'wav' | 'flac';

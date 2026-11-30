@@ -79,4 +79,14 @@ describe('export_stems session API', () => {
     }
     await session.disconnectRenderEngine();
   });
+
+  it('includes .mid payloads when includeMidi is true', async () => {
+    const session = sessionWithStemsTracks();
+    await session.connectRenderEngine();
+    const out = await session.exportStems({ bitDepth: 16, includeMidi: true });
+    expect(out.files.length).toBe(4);
+    const mids = out.files.filter((f) => f.fileName.endsWith('.mid'));
+    expect(mids).toHaveLength(2);
+    await session.disconnectRenderEngine();
+  });
 });

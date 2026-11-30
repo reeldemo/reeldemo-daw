@@ -1,8 +1,11 @@
 import { encodeWav, type ProjectRenderEngine } from '@reeldemo/audio';
 import type { Project } from '@reeldemo/core';
+import { projectToInterop } from '@reeldemo/interop-core';
+import { writeSmf } from '@reeldemo/interop-midi';
 
 import { encodeFlac } from './encode-flac.js';
-import { planStems, stemFlacFileName, stemWavFileName } from './stem-plan.js';
+import { planStems, stemFlacFileName, stemMidFileName, stemWavFileName } from './stem-plan.js';
+import { projectWithSingleTrack } from './project-for-track.js';
 import { projectWithSoloTrack } from './solo-project.js';
 import { padRenderTail, tailSamplesFromSeconds } from './tail.js';
 import type { StemExportOptions, StemExportResult } from './types.js';
@@ -57,6 +60,20 @@ export async function exportStems(
         mimeType: 'audio/wav',
         data: wav,
         byteLength: wav.byteLength,
+        trackId: stem.track.id,
+        trackName: stem.track.name,
+      });
+    }
+
+    if (options.includeMidi) {
+      const trackProject = projectWithSingleTrack(project, stem.track.id);
+      const interop = projectToInterop(trackProject, stem.fileBaseName);
+      const midi = writeSmf(interop, { smfType: 0 });
+      files.push({
+        fileName: stemMidFileName(stem.index, stem.track.name),
+        mimeType: 'audio/midi',
+        data: midi,
+        byteLength: midi.byteLength,
         trackId: stem.track.id,
         trackName: stem.track.name,
       });

@@ -178,6 +178,7 @@ export function createMcpServer(session: DawSession): Server {
           format: args.format as 'wav' | 'flac' | undefined,
           bitDepth: args.bitDepth as 16 | 24 | undefined,
           tailSeconds: args.tailSeconds as number | undefined,
+          includeMidi: args.includeMidi as boolean | undefined,
         });
         return {
           content: [
