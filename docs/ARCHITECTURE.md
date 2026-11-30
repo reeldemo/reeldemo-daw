@@ -27,7 +27,7 @@ Desktop-first Electron app with a **single command bus** shared by the UI, built
 ┌─────────────────────────────────────┐
 │ Electron main                       │
 │  DawSession (command bus + history) │
-│  NativeRenderEngine (stdio mock)    │
+│  NativeRenderEngine (file transport) │
 │  ipcMain handlers + render IPC      │
 │  optional: MCP stdio (REELDEMO_…)     │
 └──────────────┬──────────────────────┘

@@ -51,6 +51,10 @@ export class StubRenderEngine implements ProjectRenderEngine {
     return true;
   }
 
+  isMockRender(): boolean {
+    return false;
+  }
+
   async renderProjectOffline(
     project: Project,
     format: 'int16' | 'float32' = 'int16',

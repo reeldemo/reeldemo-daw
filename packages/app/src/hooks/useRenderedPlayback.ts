@@ -23,6 +23,7 @@ export function useRenderedPlayback(
   const [isPlaying, setIsPlaying] = useState(false);
   const [playheadFrame, setPlayheadFrame] = useState(0);
   const [engineAvailable, setEngineAvailable] = useState(bridge.isElectron);
+  const [enginePlaybackLabel, setEnginePlaybackLabel] = useState<string | undefined>();
 
   const ensurePlayer = useCallback(() => {
     if (!playerRef.current) {
@@ -97,6 +98,14 @@ export function useRenderedPlayback(
     if (!bridge.isElectron) return;
     void bridge.getRenderEngineInfo().then((info) => {
       setEngineAvailable(info.engineAvailable);
+      setEnginePlaybackLabel(info.statusMessage);
+      if (info.mock) {
+        console.info('[reeldemo] playback backend: mock stdio engine');
+      } else if (info.stub) {
+        console.info('[reeldemo] playback backend: WAV stub (no REELDEMO_ENGINE_BINARY)');
+      } else if (info.backend === 'native-file') {
+        console.info('[reeldemo] playback backend: native li engine (file transport)');
+      }
     });
   }, [bridge]);
 
@@ -148,6 +157,7 @@ export function useRenderedPlayback(
   return {
     engineMode,
     engineAvailable,
+    enginePlaybackLabel,
     isRendering,
     isPlaying,
     loop,

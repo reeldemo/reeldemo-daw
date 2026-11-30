@@ -14,7 +14,7 @@ Desktop-first digital audio workstation with built-in AI generation, an MCP tool
 
 ## AI
 
-Music and arrangement suggestions are **Built with MiniMax M3.1-Flash**. The product uses **AI** features throughout (not “SI”). Optional cloud token features may be offered for monetisation; local editing and the open-source codebase remain MIT.
+Music and arrangement suggestions are **Built with MiniMax M3.1-Flash**. The product uses **AI** features throughout. Optional cloud token features may be offered for monetisation; local editing and the open-source codebase remain MIT.
 
 ## Development
 
@@ -56,7 +56,7 @@ pnpm --filter @reeldemo/mcp build
 node packages/mcp/dist/cli.js
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [CONTRIBUTING.md](CONTRIBUTING.md). For audible desktop playback with the li binary, see [docs/NATIVE_ENGINE.md](docs/NATIVE_ENGINE.md).
 
 ## License
 

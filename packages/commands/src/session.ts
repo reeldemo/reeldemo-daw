@@ -375,7 +375,11 @@ export class DawSession {
     this.assertExportAllowed();
     const project = this.getProject();
     const result = await exportStems(this.renderEngine, project, options ?? {});
-    const stubLabel = result.stub ? 'stub' : 'native engine';
+    const stubLabel = result.stub
+      ? 'stub'
+      : this.renderEngine.isMockRender()
+        ? 'mock engine'
+        : 'native engine';
     this.state.activity.push(
       createActivityEntry(
         { kind: 'user', id: 'user', displayName: 'You' },
@@ -413,7 +417,11 @@ export class DawSession {
     this.assertExportAllowed();
     const project = this.getProject();
     const result = await exportMixdown(this.renderEngine, project, options ?? {});
-    const stubLabel = result.stub ? 'stub' : 'native engine';
+    const stubLabel = result.stub
+      ? 'stub'
+      : this.renderEngine.isMockRender()
+        ? 'mock engine'
+        : 'native engine';
     this.state.activity.push(
       createActivityEntry(
         { kind: 'user', id: 'user', displayName: 'You' },
@@ -435,7 +443,11 @@ export class DawSession {
     const rendered = await exportWav(this.renderEngine, project, {
       bitDepth: options?.bitDepth ?? 16,
     });
-    const stubLabel = rendered.stub ? 'stub' : 'native engine';
+    const stubLabel = rendered.stub
+      ? 'stub'
+      : this.renderEngine.isMockRender()
+        ? 'mock engine'
+        : 'native engine';
     const data = uint8ArrayToBase64(rendered.wav);
     this.state.activity.push(
       createActivityEntry(
@@ -450,7 +462,9 @@ export class DawSession {
       stub: rendered.stub,
       message: rendered.stub
         ? 'Stub WAV fallback (no native engine binary).'
-        : 'WAV rendered via native engine.',
+        : this.renderEngine.isMockRender()
+          ? 'WAV rendered via mock stdio engine (not li wavetable).'
+          : 'WAV rendered via native li engine (file transport).',
       sampleRate: rendered.sampleRate,
       bitDepth: rendered.bitDepth,
       data,

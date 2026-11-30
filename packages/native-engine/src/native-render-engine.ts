@@ -15,7 +15,15 @@ import {
   type DecodedMessage,
 } from '@reeldemo/engine-protocol';
 
-import { resolveNativeEngineConfig, type NativeEngineConfig } from './config.js';
+import {
+  classifyBinaryPath,
+  describeNativeBackend,
+  isMockEngineScript,
+  resolveNativeEngineConfig,
+  type NativeEngineBackend,
+  type NativeEngineConfig,
+} from './config.js';
+import { renderRequestViaFileMode } from './file-render.js';
 import { EngineSupervisor } from './supervisor.js';
 
 function wavToRenderResult(wav: Uint8Array, format: 'int16' | 'float32'): RenderResult {
@@ -38,6 +46,22 @@ function wavToRenderResult(wav: Uint8Array, format: 'int16' | 'float32'): Render
   return { sampleRate, channels, format: 'float32', samples: floats };
 }
 
+function pcmToRenderResult(
+  sampleRate: number,
+  channels: number,
+  pcm16: Int16Array,
+  format: 'int16' | 'float32',
+): RenderResult {
+  if (format === 'int16') {
+    return { sampleRate, channels, format: 'int16', samples: pcm16 };
+  }
+  const floats = new Float32Array(pcm16.length);
+  for (let i = 0; i < pcm16.length; i++) {
+    floats[i] = pcm16[i]! / 32_767;
+  }
+  return { sampleRate, channels, format: 'float32', samples: floats };
+}
+
 type RenderCollector = {
   collected: DecodedMessage[];
   resolve: (messages: DecodedMessage[]) => void;
@@ -50,9 +74,19 @@ export class NativeRenderEngine implements ProjectRenderEngine {
   private supervisor: EngineSupervisor | null = null;
   private readonly config: NativeEngineConfig;
   private renderCollector: RenderCollector | null = null;
+  private backend: NativeEngineBackend = 'wav-stub';
+  private activeBinaryPath = '';
 
   constructor(configOverrides?: Partial<NativeEngineConfig>) {
     this.config = resolveNativeEngineConfig(configOverrides);
+  }
+
+  getNativeBackend(): NativeEngineBackend {
+    return this.backend;
+  }
+
+  getEngineStatusMessage(): string {
+    return describeNativeBackend(this.backend);
   }
 
   private async resolveBinary(): Promise<string | null> {
@@ -62,10 +96,7 @@ export class NativeRenderEngine implements ProjectRenderEngine {
     ].filter(Boolean);
     for (const candidate of candidates) {
       try {
-        const mode =
-          candidate.endsWith('.mjs') || candidate.endsWith('.js')
-            ? fsConstants.R_OK
-            : fsConstants.X_OK;
+        const mode = isMockEngineScript(candidate) ? fsConstants.R_OK : fsConstants.X_OK;
         await access(candidate, mode);
         return candidate;
       } catch {
@@ -75,19 +106,34 @@ export class NativeRenderEngine implements ProjectRenderEngine {
     return null;
   }
 
-  async connect(): Promise<void> {
+  private async refreshBackend(): Promise<void> {
     const binary = await this.resolveBinary();
     if (!binary) {
+      this.backend = 'wav-stub';
+      this.activeBinaryPath = '';
       return;
     }
-    this.supervisor = new EngineSupervisor(binary, this.config, {
+    this.activeBinaryPath = binary;
+    this.backend = classifyBinaryPath(binary) ?? 'wav-stub';
+  }
+
+  async connect(): Promise<void> {
+    await this.refreshBackend();
+    if (this.backend !== 'mock-stdio') {
+      return;
+    }
+    this.supervisor = new EngineSupervisor(this.activeBinaryPath, this.config, {
       onStdout: (messages) => this.dispatchMessages(messages),
     });
     await this.supervisor.start();
   }
 
   isStubRender(): boolean {
-    return !this.supervisor?.isRunning;
+    return this.backend === 'wav-stub';
+  }
+
+  isMockRender(): boolean {
+    return this.backend === 'mock-stdio';
   }
 
   async disconnect(): Promise<void> {
@@ -116,17 +162,31 @@ export class NativeRenderEngine implements ProjectRenderEngine {
     project: Project,
     format: 'int16' | 'float32' = 'int16',
   ): Promise<RenderResult> {
+    await this.refreshBackend();
+    if (this.backend === 'wav-stub') {
+      const wav = renderProjectWavStub(project);
+      return wavToRenderResult(wav, format);
+    }
+
+    const request = projectToRenderRequest(project);
+
+    if (this.backend === 'native-file') {
+      const { sampleRate, channels, pcm16 } = await renderRequestViaFileMode(
+        this.activeBinaryPath,
+        this.config,
+        request,
+      );
+      return pcmToRenderResult(sampleRate, channels, pcm16, format);
+    }
+
     if (!this.supervisor?.isRunning) {
-      if (!this.supervisor) {
-        await this.connect();
-      }
+      await this.connect();
     }
     if (!this.supervisor?.isRunning) {
       const wav = renderProjectWavStub(project);
       return wavToRenderResult(wav, format);
     }
 
-    const request = projectToRenderRequest(project);
     const messagesPromise = this.waitForRenderMessages();
     this.supervisor.writeFrame(encodeRenderRequest(request));
     const all = await messagesPromise;
@@ -197,13 +257,6 @@ export class NativeRenderEngine implements ProjectRenderEngine {
       const offset = chunk.chunk.offsetSamples * channels;
       pcm.set(chunk.chunk.pcm16, offset);
     }
-    if (format === 'int16') {
-      return { sampleRate, channels, format: 'int16', samples: pcm };
-    }
-    const floats = new Float32Array(pcm.length);
-    for (let i = 0; i < pcm.length; i++) {
-      floats[i] = pcm[i]! / 32_767;
-    }
-    return { sampleRate, channels, format: 'float32', samples: floats };
+    return pcmToRenderResult(sampleRate, channels, pcm, format);
   }
 }

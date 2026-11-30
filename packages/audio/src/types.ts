@@ -31,4 +31,6 @@ export interface ProjectRenderEngine extends AudioEngine {
   ): Promise<RenderResult>;
   /** True when the offline path uses the TS stub instead of a native binary. */
   isStubRender(): boolean;
+  /** True when playback uses the Node mock script instead of the li binary. */
+  isMockRender(): boolean;
 }

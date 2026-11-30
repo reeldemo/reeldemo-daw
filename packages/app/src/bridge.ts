@@ -120,6 +120,9 @@ function wrapSession(session: DawSession, isElectron: boolean): DawBridge {
       Promise.resolve({
         engineAvailable: false,
         stub: true,
+        mock: false,
+        backend: 'wav-stub',
+        statusMessage: 'WAV stub fallback (browser shell).',
         kind: session.renderEngine.kind,
       }),
     importMidiPreview: async (payload) => {
