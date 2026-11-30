@@ -15,7 +15,7 @@ import { unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
 import { exportDawproject } from './export-dawproject.js';
-import { validateXmlAgainstXsd } from './validate-xsd.js';
+import { validateXmlAgainstXsdIfAvailable } from './validate-xsd.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixtureDir = join(here, '..', 'fixtures', 'dawproject-spec');
@@ -85,8 +85,8 @@ describe('exportDawproject', () => {
     const result = await exportDawproject({ project: fixtureProject() });
 
     expect(result.bytes.byteLength).toBeGreaterThan(200);
-    validateXmlAgainstXsd(result.projectXml, PROJECT_XSD);
-    validateXmlAgainstXsd(result.metadataXml, METADATA_XSD);
+    validateXmlAgainstXsdIfAvailable(result.projectXml, PROJECT_XSD);
+    validateXmlAgainstXsdIfAvailable(result.metadataXml, METADATA_XSD);
 
     const files = unzipSync(result.bytes);
     expect(files['project.xml']).toBeTruthy();
@@ -104,7 +104,7 @@ describe('exportDawproject', () => {
     addMarker(project, { name: 'Drop', positionBeat: 8 });
 
     const result = await exportDawproject({ project });
-    validateXmlAgainstXsd(result.projectXml, PROJECT_XSD);
+    validateXmlAgainstXsdIfAvailable(result.projectXml, PROJECT_XSD);
     expect(result.projectXml).toContain('value="140"');
     expect(result.projectXml).toContain('name="Drop"');
   });
@@ -144,7 +144,7 @@ describe('exportDawproject', () => {
       },
     });
 
-    validateXmlAgainstXsd(result.projectXml, PROJECT_XSD);
+    validateXmlAgainstXsdIfAvailable(result.projectXml, PROJECT_XSD);
     const files = unzipSync(result.bytes);
     expect(files['media/white-glasses.wav']).toBeTruthy();
     expect(result.report.mapped.some((m) => m.startsWith('embedded audio'))).toBe(true);

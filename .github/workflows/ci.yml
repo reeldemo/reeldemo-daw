@@ -20,6 +20,16 @@ jobs:
         with:
           node-version: '20'
       - run: pnpm install --frozen-lockfile
+      - name: xmllint for DAWproject XSD tests
+        run: |
+          if ! command -v xmllint >/dev/null 2>&1; then
+            if command -v apt-get >/dev/null 2>&1; then
+              sudo apt-get update -qq
+              sudo apt-get install -y libxml2-utils
+            else
+              echo "xmllint not installed and apt-get unavailable — DAWproject XSD checks will be skipped in tests"
+            fi
+          fi
       - run: pnpm lint
       - run: node scripts/check-production-licenses.mjs
       - run: pnpm typecheck
