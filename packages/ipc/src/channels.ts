@@ -174,7 +174,14 @@ export interface IpcApi {
   renderPlaybackBuffer(
     options?: RenderPlaybackBufferOptions,
   ): Promise<RenderPlaybackBufferResult>;
-  getRenderEngineInfo(): Promise<{ engineAvailable: boolean; stub: boolean; kind: string }>;
+  getRenderEngineInfo(): Promise<{
+    engineAvailable: boolean;
+    stub: boolean;
+    mock: boolean;
+    backend: string;
+    statusMessage: string;
+    kind: string;
+  }>;
   importMidiPreview(payload: {
     dataBase64: string;
     fileName?: string;

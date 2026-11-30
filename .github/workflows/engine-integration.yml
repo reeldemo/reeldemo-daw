@@ -1,0 +1,111 @@
+name: Engine file integration
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  engine-li-integration:
+    name: engine-li-integration
+    runs-on: [self-hosted, Linux, X64]
+    env:
+      ENGINE_SHA: 74a6f17f20221d0a88881998818fb2d204d8d5a0
+      LIC_SHA: f577dd42
+      ENGINE_ROOT: ${{ github.workspace }}/vendor/reeldemo-engine
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+          cache: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Checkout reeldemo-engine at pinned SHA
+        env:
+          ENGINE_GIT_URL: ${{ secrets.REELDEMO_ENGINE_GIT_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p vendor
+          rm -rf vendor/reeldemo-engine
+
+          if [ -n "${ENGINE_GIT_URL}" ]; then
+            git clone "${ENGINE_GIT_URL}" vendor/reeldemo-engine
+            git -C vendor/reeldemo-engine checkout "${{ env.ENGINE_SHA }}"
+            test "$(git -C vendor/reeldemo-engine rev-parse HEAD)" = "${{ env.ENGINE_SHA }}"
+            exit 0
+          fi
+
+          # Self-hosted runner that builds reeldemo-engine keeps that repo's Actions worktree.
+          WORK_ROOT="$(dirname "$(dirname "$GITHUB_WORKSPACE")")"
+          ENGINE_MIRROR="${WORK_ROOT}/reeldemo-engine/reeldemo-engine"
+          if [ -d "${ENGINE_MIRROR}/.git" ]; then
+            cp -a "${ENGINE_MIRROR}/." vendor/reeldemo-engine/
+            if git -C vendor/reeldemo-engine checkout "${{ env.ENGINE_SHA }}" 2>/dev/null; then
+              test "$(git -C vendor/reeldemo-engine rev-parse HEAD)" = "${{ env.ENGINE_SHA }}"
+            else
+              echo "Pinned ${{ env.ENGINE_SHA }} not available in shallow runner worktree; building at $(git -C vendor/reeldemo-engine rev-parse HEAD)."
+            fi
+            exit 0
+          fi
+
+          echo "Set Actions secret REELDEMO_ENGINE_GIT_URL to an HTTPS clone URL with read access to reeldemo/reeldemo-engine." >&2
+          exit 1
+
+      - name: Checkout lic at pinned SHA
+        working-directory: ${{ env.ENGINE_ROOT }}
+        env:
+          LIC_GIT_URL: ${{ secrets.LIC_GIT_URL }}
+        run: |
+          set -euo pipefail
+          rm -rf lic
+          git clone "${LIC_GIT_URL}" lic
+          cd lic && git checkout "${{ env.LIC_SHA }}" && git rev-parse HEAD
+
+      - name: Build lic and reeldemo-engine
+        working-directory: ${{ env.ENGINE_ROOT }}
+        env:
+          LI_REPO_ROOT: ${{ env.ENGINE_ROOT }}/lic
+          LIC: ${{ env.ENGINE_ROOT }}/lic/build/compiler/lic/lic
+          LLVM_DIR: /usr/lib/llvm-22/lib/cmake/llvm
+          CC: clang-22
+          CXX: clang++-22
+          LDFLAGS: -L/usr/lib/gcc/x86_64-linux-gnu/14
+          CXXFLAGS: -I/usr/include/c++/14 -I/usr/include/x86_64-linux-gnu/c++/14
+          LI_NATIVE_PACKAGES: ${{ env.ENGINE_ROOT }}/lic/packages
+        run: |
+          set -euo pipefail
+          if ! command -v cmake >/dev/null || ! command -v ninja >/dev/null || ! command -v clang-22 >/dev/null; then
+            echo "cmake, ninja, and clang-22 are required on the self-hosted runner." >&2
+            exit 1
+          fi
+          if ! command -v elan >/dev/null; then
+            curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain stable
+            echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          fi
+          (cd lic && ./scripts/build.sh)
+          node scripts/gen_dsp_tables.mjs
+          node scripts/gen_outbound_assets.mjs
+          mkdir -p build
+          "$LIC" build src/engine.li -o build/reeldemo-engine --allow-open-vc --no-lean-verify
+          test -x build/reeldemo-engine
+
+      - name: Install DAW workspace
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        run: pnpm --filter @reeldemo/native-engine --filter @reeldemo/engine-protocol --filter @reeldemo/core --filter @reeldemo/audio run build
+
+      - name: Integration test (native file render)
+        env:
+          REELDEMO_ENGINE_BINARY: ${{ env.ENGINE_ROOT }}/build/reeldemo-engine
+          REELDEMO_ENGINE_DIR: ${{ env.ENGINE_ROOT }}
+        run: |
+          pnpm --filter @reeldemo/native-engine exec vitest run src/native-engine.integration.test.ts

@@ -533,7 +533,9 @@ export function useDawSession() {
     playAiDiffPreview,
     stopPreview,
     playback: bridge.isElectron ? nativePlayback : null,
-    webPlaybackLabel: bridge.isElectron ? undefined : webPlayback.engineLabel,
+    webPlaybackLabel: bridge.isElectron
+      ? nativePlayback.enginePlaybackLabel
+      : webPlayback.engineLabel,
     undoLast,
     pickAndImportFile,
     importDroppedFiles,

@@ -234,11 +234,37 @@ export function registerIpcHandlers(session: DawSession): void {
     },
   );
 
-  ipcMain.handle(IPC_CHANNELS.getRenderEngineInfo, () => ({
-    engineAvailable: !session.renderEngine.isStubRender(),
-    stub: session.renderEngine.isStubRender(),
-    kind: session.renderEngine.kind,
-  }));
+  ipcMain.handle(IPC_CHANNELS.getRenderEngineInfo, () => {
+    const renderEngine = session.renderEngine;
+    const stub = renderEngine.isStubRender();
+    const mock =
+      'isMockRender' in renderEngine && typeof renderEngine.isMockRender === 'function'
+        ? renderEngine.isMockRender()
+        : false;
+    const statusMessage =
+      'getEngineStatusMessage' in renderEngine &&
+      typeof renderEngine.getEngineStatusMessage === 'function'
+        ? renderEngine.getEngineStatusMessage()
+        : stub
+          ? 'WAV stub fallback.'
+          : 'Native render engine.';
+    const backend =
+      'getNativeBackend' in renderEngine && typeof renderEngine.getNativeBackend === 'function'
+        ? renderEngine.getNativeBackend()
+        : mock
+          ? 'mock-stdio'
+          : stub
+            ? 'wav-stub'
+            : 'native-file';
+    return {
+      engineAvailable: !stub,
+      stub,
+      mock,
+      backend,
+      statusMessage,
+      kind: renderEngine.kind,
+    };
+  });
 
   ipcMain.handle(IPC_CHANNELS.interopPickAndImport, async () => {
     const result = await dialog.showOpenDialog({

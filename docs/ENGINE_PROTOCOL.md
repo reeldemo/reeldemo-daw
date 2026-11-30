@@ -1,6 +1,25 @@
-# Native AI engine stdio protocol (R0)
+# Native AI engine protocol (v1)
 
-Electron main spawns the offline `reeldemo-engine` process with **stdin/stdout pipes only** (no TCP, no listening port). TypeScript clients use `@reeldemo/engine-protocol`; supervision lives in `@reeldemo/native-engine`. Until the real binary ships, CI runs against `packages/native-engine/scripts/mock-engine.mjs`.
+TypeScript clients use `@reeldemo/engine-protocol`; supervision lives in `@reeldemo/native-engine`.
+
+## Production: file render transport
+
+The desktop app spawns the li binary **once per offline render**:
+
+```text
+reeldemo-engine --render-file <request.bin> <out.wav>
+```
+
+- **Input:** one on-disk frame: `[u32 bodyByteLength LE][u32 version=1][u32 type=3][i32 body…]`.
+- **Output (success):** canonical 44-byte RIFF stereo s16le WAV (or headerless `.raw`).
+- **Output (failure):** Error frame (type **6**) written to the output path; non-zero exit (codes 2–8).
+- **Working directory:** engine repo root (`REELDEMO_ENGINE_DIR`).
+
+`NativeRenderEngine` maps DAW projects with `projectToRenderRequest` (tempo map v3 → samples, gain/pan/mute/solo, MIDI notes).
+
+## Experimental: stdio (mock only)
+
+`packages/native-engine/scripts/mock-engine.mjs` implements Ping/Pong and chunked RenderRequest over stdin/stdout for CI and local tests when passed explicitly as `REELDEMO_ENGINE_BINARY`. The desktop app does **not** default to this mock.
 
 ## Frame envelope
 
@@ -24,21 +43,17 @@ Electron main spawns the offline `reeldemo-engine` process with **stdin/stdout p
 | 5 | **RenderDone** | `totalSamples` (per channel), `channels` |
 | 6 | **Error** | `code`, `messageLength`, then `messageLength` UTF-16 code units as i32 code points |
 
-### Render flow
+### Render flow (stdio mock)
 
 1. Host writes **RenderRequest**.
 2. Engine streams one or more **RenderChunk** messages (stereo interleaved PCM16 by default in the mock).
 3. Engine writes **RenderDone** when the buffer is complete.
 
-### Health
-
-The host sends **Ping** on an interval; the engine must answer **Pong** before the ping timeout. `@reeldemo/native-engine` restarts the child on timeout or crash (bounded retries) and shuts down with SIGTERM.
-
 ## Project → RenderRequest (`EngineSync`)
 
 `projectToRenderRequest` in `@reeldemo/engine-protocol` maps `@reeldemo/core` `Project` data:
 
-- **Tempo → samples:** `beatsToSamples(beat, tempoBpm, sampleRate)` is the only tested conversion.
+- **Tempo → samples:** `beatsToSamplesWithTempoMap` over schema v3 `tempoMap`.
 - **Tracks:** `instrumentId` (default `0`), four `params`, `gainMilli` from track volume, `panMilli` (center `0`), `mute`/`solo` flags with standard solo-in-group muting.
 - **Notes:** MIDI clips flattened to `startSample` / `lengthSamples` / `pitch` / `velocity`.
 
@@ -46,8 +61,12 @@ The host sends **Ping** on an interval; the engine must answer **Pong** before t
 
 | Variable | Purpose |
 |----------|---------|
-| `REELDEMO_ENGINE_BINARY` | Path to the native executable. If missing or not runnable, `NativeRenderEngine` falls back to the existing WAV stub renderer. |
+| `REELDEMO_ENGINE_BINARY` | Path to the native executable or an explicit mock `.mjs`. |
+| `REELDEMO_ENGINE_DIR` | Repo root for file-mode renders. |
 
-## Mock engine (CI)
+If no binary is configured, `NativeRenderEngine` falls back to the TypeScript WAV stub renderer.
 
-`node packages/native-engine/scripts/mock-engine.mjs` implements Ping/Pong and a sine-wave **RenderRequest** handler for Linux self-hosted CI. Production uses the separate `reeldemo-engine` repository (not part of this monorepo).
+## References
+
+- [NATIVE_ENGINE.md](./NATIVE_ENGINE.md) — build and desktop env vars.
+- `reeldemo-engine/docs/daw-transport.md` — authoritative file-mode contract.

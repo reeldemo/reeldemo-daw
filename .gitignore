@@ -1,3 +1,6 @@
+# Populated in CI by engine-integration workflow (pinned reeldemo-engine checkout).
+vendor/reeldemo-engine/
+
 node_modules
 dist
 dist-electron

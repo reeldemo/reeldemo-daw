@@ -7,8 +7,19 @@ import {
 } from '@reeldemo/core';
 import { describe, expect, it } from 'vitest';
 
+import path from 'node:path';
+import { chmodSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { defaultMockEnginePath } from './config.js';
 import { NativeRenderEngine } from './native-render-engine.js';
+
+const fakesDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'fakes');
+function fakeFileBinary(name: string): string {
+  const resolved = path.join(fakesDir, name);
+  chmodSync(resolved, 0o755);
+  return resolved;
+}
 
 describe('NativeRenderEngine', () => {
   it('renders via mock engine over stdio', async () => {
@@ -49,6 +60,22 @@ describe('NativeRenderEngine', () => {
     expect(result.format).toBe('int16');
     expect(result.channels).toBe(2);
     expect(result.samples.length).toBeGreaterThan(0);
+    await engine.disconnect();
+  });
+
+  it('uses file render transport for native executables', async () => {
+    const engine = new NativeRenderEngine({
+      binaryPath: fakeFileBinary('fake-file-success'),
+      engineDir: fakesDir,
+      renderTimeoutMs: 10_000,
+    });
+    await engine.connect();
+    expect(engine.getNativeBackend()).toBe('native-file');
+    const project = createEmptyProject('File');
+    const result = await engine.renderProjectOffline(project, 'int16');
+    expect(result.channels).toBe(2);
+    expect((result.samples as Int16Array).length).toBeGreaterThan(0);
+    expect(engine.isMockRender()).toBe(false);
     await engine.disconnect();
   });
 
