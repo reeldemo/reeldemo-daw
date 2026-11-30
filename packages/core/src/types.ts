@@ -44,6 +44,25 @@ export interface Track {
   clipIds: string[];
 }
 
+export type SlotLaunchState = 'empty' | 'queued' | 'playing';
+
+export interface SessionSlot {
+  slotIndex: number;
+  clipId: string | null;
+  launchState: SlotLaunchState;
+}
+
+export interface SessionTrackRow {
+  trackId: string;
+  slots: SessionSlot[];
+}
+
+export interface SessionView {
+  quantizeBeats: number;
+  globalQuantize: boolean;
+  rows: SessionTrackRow[];
+}
+
 export interface Project {
   schemaVersion: typeof PROJECT_SCHEMA_VERSION;
   id: string;
@@ -54,6 +73,7 @@ export interface Project {
   timeSignature: TimeSignature;
   tracks: Track[];
   clips: Record<string, Clip>;
+  session?: SessionView;
 }
 
 export interface ProjectDocument {

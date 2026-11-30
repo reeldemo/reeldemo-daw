@@ -153,6 +153,49 @@ const SCHEMAS: Record<CommandName, McpToolDef['inputSchema']> = {
     properties: { name: { type: 'string' } },
     required: ['name'],
   },
+  set_session_slot: {
+    type: 'object',
+    properties: {
+      trackId: { type: 'string' },
+      slotIndex: { type: 'number' },
+      clipId: { type: ['string', 'null'] },
+    },
+    required: ['trackId', 'slotIndex', 'clipId'],
+  },
+  set_session_quantize: {
+    type: 'object',
+    properties: {
+      quantizeBeats: { type: 'number' },
+      globalQuantize: { type: 'boolean' },
+    },
+    required: ['quantizeBeats'],
+  },
+  launch_clip: {
+    type: 'object',
+    properties: { trackId: { type: 'string' }, slotIndex: { type: 'number' } },
+    required: ['trackId', 'slotIndex'],
+  },
+  launch_scene: {
+    type: 'object',
+    properties: { sceneIndex: { type: 'number' } },
+    required: ['sceneIndex'],
+  },
+  stop_session_clip: {
+    type: 'object',
+    properties: {
+      trackId: { type: 'string' },
+      slotIndex: { type: 'number' },
+    },
+    required: ['trackId'],
+  },
+  stop_all_session: {
+    type: 'object',
+    properties: {},
+  },
+  record_session_to_arrangement: {
+    type: 'object',
+    properties: { startBeat: { type: 'number' } },
+  },
 };
 
 const DESCRIPTIONS: Record<CommandName, string> = {
@@ -171,6 +214,13 @@ const DESCRIPTIONS: Record<CommandName, string> = {
   set_track_mute: 'Mute or unmute a track.',
   set_track_volume: 'Set track volume 0–1.',
   rename_project: 'Rename the project.',
+  set_session_slot: 'Assign a clip to a session slot (or clear).',
+  set_session_quantize: 'Set session launch quantize grid in beats.',
+  launch_clip: 'Launch a clip in a session slot (quantized).',
+  launch_scene: 'Launch all clips in a scene row across tracks.',
+  stop_session_clip: 'Stop a playing session slot (or all on track).',
+  stop_all_session: 'Stop every launched session clip.',
+  record_session_to_arrangement: 'Record playing session clips to the arrangement.',
 };
 
 export function listMcpToolDefs(): McpToolDef[] {

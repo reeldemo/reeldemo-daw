@@ -62,7 +62,11 @@ export function Shell() {
         diffHighlights={diffNoteHighlight}
       />
     ) : (
-      <ClipLauncher project={project} onSelectClip={setSelectedClipId} />
+      <ClipLauncher
+        project={project}
+        onSelectClip={setSelectedClipId}
+        onDispatch={(cmd) => session.dispatch(cmd)}
+      />
     );
 
   const directApply = session.config?.aiApplyMode === 'direct';

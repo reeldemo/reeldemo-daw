@@ -486,6 +486,55 @@ select {
   margin-left: auto;
 }
 
+.clip-launcher__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.clip-launcher__toolbar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.clip-launcher__grid {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.clip-launcher__scene-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.clip-launcher__corner {
+  height: 28px;
+}
+
+.clip-launcher__scene-btn {
+  min-width: 48px;
+  min-height: 56px;
+  border: 1px solid var(--rd-border);
+  border-radius: 6px;
+  background: var(--rd-surface-2);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.clip-launcher__track-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 100px;
+}
+
 .clip-launcher__row {
   margin-bottom: 8px;
 }
@@ -514,6 +563,16 @@ select {
 .clip-launcher__slot--empty {
   color: var(--rd-muted);
   border-style: dashed;
+}
+
+.clip-launcher__slot--playing {
+  border-color: var(--rd-accent);
+  background: color-mix(in srgb, var(--rd-accent) 12%, var(--rd-surface));
+}
+
+.clip-launcher__slot--queued {
+  border-color: var(--rd-accent-2);
+  box-shadow: 0 0 0 1px var(--rd-accent-2);
 }
 
 .mixer__faders {

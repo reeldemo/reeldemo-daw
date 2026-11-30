@@ -1,4 +1,5 @@
 import { createId } from './ids.js';
+import { createEmptySessionView, ensureSessionRows } from './session.js';
 import {
   PROJECT_SCHEMA_VERSION,
   type Clip,
@@ -20,6 +21,7 @@ export function createEmptyProject(name = 'Untitled'): Project {
     timeSignature: { numerator: 4, denominator: 4 },
     tracks: [],
     clips: {},
+    session: createEmptySessionView(),
   };
 }
 
@@ -47,6 +49,7 @@ export function getClipsForTrack(project: Project, trackId: string): Clip[] {
 export function addTrack(project: Project, track: Omit<Track, 'clipIds'> & { clipIds?: string[] }): Track {
   const full: Track = { ...track, clipIds: track.clipIds ?? [] };
   project.tracks.push(full);
+  ensureSessionRows(project);
   touchProject(project);
   return full;
 }
@@ -58,6 +61,7 @@ export function removeTrack(project: Project, trackId: string): void {
     delete project.clips[clipId];
   }
   project.tracks = project.tracks.filter((t) => t.id !== trackId);
+  ensureSessionRows(project);
   touchProject(project);
 }
 
@@ -125,7 +129,9 @@ export function parseProject(json: string): Project {
   if (!doc.project || doc.project.schemaVersion !== PROJECT_SCHEMA_VERSION) {
     throw new Error(`Unsupported or missing schema version`);
   }
-  return doc.project;
+  const project = doc.project;
+  ensureSessionRows(project);
+  return project;
 }
 
 export function validateProjectShape(project: Project): string[] {
