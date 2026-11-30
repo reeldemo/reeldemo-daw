@@ -44,6 +44,12 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 Engine-agnostic core: project model, command bus, AI Diff, MCP parity, minimal provisional UI shell, Web Audio preview, Electron desktop entrypoint. Python generation pipeline is interface-only (not bundled yet).
 
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+The native audio engine (planned) may be licensed separately; that licence is still open.
+
 ## Issues
 
 User stories and epic: GitHub issues #1–#26 in this repo.
