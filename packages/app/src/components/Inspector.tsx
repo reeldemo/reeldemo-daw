@@ -110,9 +110,6 @@ export function Inspector({
           DAWproject
         </button>
         {exportStatus ? <p className="muted">{exportStatus}</p> : null}
-        {!canExport ? (
-          <p className="muted">Export locks after trial — editing stays free.</p>
-        ) : null}
       </section>
     </aside>
   );

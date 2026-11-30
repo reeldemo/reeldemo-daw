@@ -1,11 +1,10 @@
 import type { Project } from '@reeldemo/core';
 
-import type { LicenseUi, ModeRung } from '../hooks/useDawSession.js';
+import type { ModeRung } from '../hooks/useDawSession.js';
 import { ModeLadder } from './ModeLadder.js';
 
 export function TopBar({
   project,
-  license,
   modeRung,
   onModeChange,
   onPlay,
@@ -21,7 +20,6 @@ export function TopBar({
   isElectron,
 }: {
   project: Project;
-  license: LicenseUi | null;
   modeRung: ModeRung;
   onModeChange: (m: ModeRung) => void;
   onPlay: () => void;
@@ -36,11 +34,6 @@ export function TopBar({
   onAbout?: () => void;
   isElectron: boolean;
 }) {
-  const trialLabel =
-    license && license.trialDaysRemaining > 0
-      ? `Trial · ${license.trialDaysRemaining} days left`
-      : 'Trial ended';
-
   return (
     <header className="top-bar">
       <div className="top-bar__brand">
@@ -78,7 +71,6 @@ export function TopBar({
         {previewEngineLabel ? (
           <span className="chip chip--ghost">{previewEngineLabel}</span>
         ) : null}
-        <span className="chip chip--trial">{trialLabel}</span>
         {onAbout ? (
           <button type="button" className="chip chip--ghost" onClick={onAbout}>
             About

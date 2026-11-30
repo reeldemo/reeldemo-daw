@@ -8,6 +8,7 @@ test.describe('renderer boot', () => {
     await page.goto('/');
     await expect(page.locator('#root')).not.toBeEmpty({ timeout: 20_000 });
     await expect(page.getByText('Reeldemo', { exact: false }).first()).toBeVisible();
+    await expect(page.getByText(/trial/i)).toHaveCount(0);
     expect(errors, errors.join('\n')).toEqual([]);
   });
 });
