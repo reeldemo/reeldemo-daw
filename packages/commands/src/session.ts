@@ -1,0 +1,123 @@
+import type { LicenseGate } from '@reeldemo/core';
+import { StubLicenseGate, type Project } from '@reeldemo/core';
+import type { PythonEngineSidecar } from '@reeldemo/python-engine';
+import { StubPythonEngineSidecar } from '@reeldemo/python-engine';
+
+import type { AiDiff } from './ai-diff.js';
+import type { ActivityEntry } from './activity.js';
+import type { BusConfig } from './config.js';
+import { DEFAULT_BUS_CONFIG } from './config.js';
+import type { Command } from './commands.js';
+import {
+  acceptPendingAiDiff,
+  createCommandBus,
+  dispatch,
+  dispatchBatch,
+  getProject,
+  redo,
+  rejectPendingAiDiff,
+  undo,
+  type CommandBusState,
+} from './bus.js';
+import type { JobRecord } from './jobs.js';
+import { stubAiCommandBatch } from './stub-ai-generator.js';
+
+export interface DawSessionOptions {
+  config?: BusConfig;
+  license?: LicenseGate;
+  pythonEngine?: PythonEngineSidecar;
+}
+
+export class DawSession {
+  private readonly state: CommandBusState;
+  readonly license: LicenseGate;
+  readonly pythonEngine: PythonEngineSidecar;
+
+  constructor(initial?: Project, options: DawSessionOptions = {}) {
+    this.license = options.license ?? new StubLicenseGate();
+    this.pythonEngine = options.pythonEngine ?? new StubPythonEngineSidecar();
+    const config = { ...DEFAULT_BUS_CONFIG, ...options.config };
+    this.state = createCommandBus(initial, config);
+  }
+
+  getConfig(): BusConfig {
+    return this.state.config;
+  }
+
+  setAiApplyMode(mode: BusConfig['aiApplyMode']): void {
+    this.state.config.aiApplyMode = mode;
+  }
+
+  getProject(): Project {
+    return getProject(this.state);
+  }
+
+  getPendingAiDiff(): AiDiff | null {
+    return this.state.pendingAiDiff;
+  }
+
+  getActivity(): ActivityEntry[] {
+    return [...this.state.activity];
+  }
+
+  dispatch(cmd: Command): void {
+    this.assertAiAllowed(cmd);
+    dispatch(this.state, cmd);
+  }
+
+  dispatchBatch(commands: Command[]): void {
+    for (const cmd of commands) {
+      this.assertAiAllowed(cmd);
+    }
+    dispatchBatch(this.state, commands);
+  }
+
+  acceptAiDiff(): Project | null {
+    return acceptPendingAiDiff(this.state);
+  }
+
+  rejectAiDiff(): Project | null {
+    return rejectPendingAiDiff(this.state);
+  }
+
+  undo(): Project | null {
+    return undo(this.state);
+  }
+
+  redo(): Project | null {
+    return redo(this.state);
+  }
+
+  /** Stub AI generator → command batch (honours license + AI Diff mode). */
+  runStubAiGeneration(prompt: string, actor: Command['actor']): {
+    commands: Command[];
+    blocked?: boolean;
+  } {
+    if (!this.license.canUseAiGeneration()) {
+      return { commands: [], blocked: true };
+    }
+    const commands = stubAiCommandBatch(prompt, actor);
+    dispatchBatch(this.state, commands);
+    return { commands, blocked: false };
+  }
+
+  createJob(kind: string): JobRecord {
+    return this.state.jobs.createJob(kind);
+  }
+
+  getJob(id: string): JobRecord | undefined {
+    return this.state.jobs.getJob(id);
+  }
+
+  cancelJob(id: string): JobRecord | undefined {
+    return this.state.jobs.cancelJob(id);
+  }
+
+  private assertAiAllowed(cmd: Command): void {
+    if (cmd.actor.kind === 'ai' || cmd.actor.kind === 'agent') {
+      if (!this.license.canUseAiGeneration()) {
+        throw new Error('AI generation is locked after trial');
+      }
+    }
+  }
+}

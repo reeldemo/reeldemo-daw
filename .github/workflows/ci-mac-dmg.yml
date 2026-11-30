@@ -1,0 +1,26 @@
+name: macOS DMG (manual)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  mac-dmg:
+    runs-on: [self-hosted, macOS, ARM64, julian-mac]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm --filter @reeldemo/app build
+      - run: pnpm --filter @reeldemo/desktop run build:electron
+      - name: Unsigned arm64 DMG
+        working-directory: packages/desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: pnpm exec electron-builder --mac dmg --arm64 --publish never
