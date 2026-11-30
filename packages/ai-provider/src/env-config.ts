@@ -1,5 +1,23 @@
 import type { AiProviderConfig } from './config.js';
-import { EXAMPLE_LOCAL_COMPATIBLE_CONFIG } from './config.js';
+import { DEFAULT_AI_MAX_TOKENS, EXAMPLE_LOCAL_COMPATIBLE_CONFIG } from './config.js';
+
+function parseMaxTokens(env: Record<string, string | undefined>): number {
+  const raw = env.REELDEMO_AI_MAX_TOKENS?.trim();
+  if (!raw) return DEFAULT_AI_MAX_TOKENS;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : DEFAULT_AI_MAX_TOKENS;
+}
+
+function parseReasoningEffort(env: Record<string, string | undefined>): string | undefined {
+  if (!Object.prototype.hasOwnProperty.call(env, 'REELDEMO_AI_REASONING_EFFORT')) {
+    return 'low';
+  }
+  const raw = env.REELDEMO_AI_REASONING_EFFORT;
+  if (raw === undefined) return 'low';
+  const trimmed = raw.trim();
+  if (trimmed === '') return undefined;
+  return trimmed;
+}
 
 export interface ResolvedAiEnv {
   configured: boolean;
@@ -34,6 +52,8 @@ export function resolveAiProviderFromEnv(
       apiKeyEnvVar: env.REELDEMO_AI_API_KEY_ENV?.trim() || 'REELDEMO_AI_API_KEY',
       timeoutMs: env.REELDEMO_AI_TIMEOUT_MS ? Number(env.REELDEMO_AI_TIMEOUT_MS) : undefined,
       maxRetries: env.REELDEMO_AI_MAX_RETRIES ? Number(env.REELDEMO_AI_MAX_RETRIES) : undefined,
+      maxTokens: parseMaxTokens(env),
+      reasoningEffort: parseReasoningEffort(env),
     },
   };
 }
@@ -42,4 +62,6 @@ export const EXAMPLE_MINIMAX_LLAMACPP_ENV = `# OpenAI-compatible llama.cpp serve
 REELDEMO_AI_BASE_URL=http://127.0.0.1:8080/v1
 REELDEMO_AI_MODEL=MiniMax-M3.1-Flash
 # REELDEMO_AI_API_KEY=
+# REELDEMO_AI_MAX_TOKENS=768
+# REELDEMO_AI_REASONING_EFFORT=low
 `;

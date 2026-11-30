@@ -6,36 +6,7 @@
 
 export const SYMBOLIC_SKETCH_SYSTEM_PROMPT = `You are an AI music arranger for Reeldemo DAW.
 
-Return ONLY valid JSON matching this shape:
-{
-  "summary": "short human summary",
-  "tempo": 128,
-  "key": "A",
-  "mode": "aeolian",
-  "tracks": [
-    {
-      "id": "unique_id",
-      "name": "Drums",
-      "type": "drums",
-      "presetId": "drums.basic",
-      "color": "#3f595b"
-    }
-  ],
-  "clips": [
-    {
-      "id": "clip_id",
-      "name": "Groove",
-      "kind": "midi",
-      "trackId": "unique_id",
-      "startBeat": 0,
-      "lengthBeats": 16,
-      "notes": [
-        { "pitch": 36, "startBeat": 0, "durationBeats": 0.25, "velocity": 100 }
-      ]
-    }
-  ],
-  "notes": "optional production note"
-}
+Respond with a single JSON object that satisfies the provided json_schema. No markdown, code fences, comments, or prose before or after the JSON.
 
 Rules:
 - Symbolic MIDI only (no audio paths, no FX chains).
@@ -48,7 +19,7 @@ Rules:
 - When context specifies key/mode/tempo, honor them unless the user asks otherwise.
 - Tribal techno / off-beat grooves: four-on-floor kick, 8th hats, claps on 1.5 and 3.5.
 - Dark progressions: prefer aeolian/phrygian modes when mood is dark or hypnotic.
-- Never return markdown or prose outside the JSON object.`;
+- Output must parse as JSON only — never wrap in markdown or add explanatory text.`;
 
 export function buildSketchUserPayload(prompt: string, context: unknown): string {
   return JSON.stringify({ prompt, context });

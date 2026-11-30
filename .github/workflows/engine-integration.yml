@@ -13,7 +13,7 @@ jobs:
     name: engine-li-integration
     runs-on: [self-hosted, Linux, X64]
     env:
-      ENGINE_SHA: 74a6f17f20221d0a88881998818fb2d204d8d5a0
+      ENGINE_SHA: 61ee00685254b549c1402eb913254d15a17c0353
       LIC_SHA: f577dd42
       ENGINE_ROOT: ${{ github.workspace }}/vendor/reeldemo-engine
     steps:

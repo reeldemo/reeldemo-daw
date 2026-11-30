@@ -5,10 +5,11 @@ import { DawSession } from '@reeldemo/commands';
 import { startMcpStdio } from '@reeldemo/mcp';
 
 import { createNativeRenderEngine } from './engine-host.js';
-import { registerIpcHandlers } from './ipc-handlers';
+import { registerIpcHandlers } from './ipc-handlers.js';
 
 const isDev = !app.isPackaged;
 const runMcp = process.env.REELDEMO_MCP_STDIO === '1';
+const smokeMain = process.argv.includes('--reeldemo-smoke');
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -55,6 +56,14 @@ async function createDesktopSession(): Promise<DawSession> {
 }
 
 app.whenReady().then(async () => {
+  if (smokeMain) {
+    const session = await createDesktopSession();
+    if (!session.getProject()) {
+      throw new Error('smoke: missing project');
+    }
+    app.exit(0);
+    return;
+  }
   if (runMcp) {
     const session = await createDesktopSession();
     await startMcpStdio(session);

@@ -71,11 +71,15 @@ export class OpenAiCompatibleClient {
   ): Promise<ChatCompletionResponse> {
     const url = `${this.config.baseUrl.replace(/\/$/, '')}/chat/completions`;
     const headers = await this.buildHeaders();
-    const body = {
+    const body: Record<string, unknown> = {
       model: this.config.model,
       ...request,
       stream: false,
+      max_tokens: this.config.maxTokens,
     };
+    if (this.config.reasoningEffort) {
+      body.reasoning_effort = this.config.reasoningEffort;
+    }
 
     const res = await fetchWithRetry(
       url,
@@ -108,11 +112,15 @@ export class OpenAiCompatibleClient {
   ): AsyncGenerator<string> {
     const url = `${this.config.baseUrl.replace(/\/$/, '')}/chat/completions`;
     const headers = await this.buildHeaders();
-    const body = {
+    const body: Record<string, unknown> = {
       model: this.config.model,
       ...request,
       stream: true,
+      max_tokens: this.config.maxTokens,
     };
+    if (this.config.reasoningEffort) {
+      body.reasoning_effort = this.config.reasoningEffort;
+    }
 
     const res = await this.fetchImpl(url, {
       method: 'POST',

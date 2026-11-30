@@ -26,6 +26,17 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm --filter @reeldemo/desktop run build:electron
+      - name: Electron main smoke (headless)
+        working-directory: packages/desktop
+        env:
+          ELECTRON_DISABLE_SANDBOX: '1'
+        run: |
+          set -e
+          if command -v xvfb-run >/dev/null 2>&1; then
+            xvfb-run -a pnpm run smoke
+          else
+            pnpm run smoke
+          fi
       - name: Electron linux dir smoke
         working-directory: packages/desktop
         env:

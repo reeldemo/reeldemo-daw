@@ -12,6 +12,7 @@ import {
 import { ZodError } from 'zod';
 
 import type { OpenAiCompatibleClient } from './client.js';
+import { SYMBOLIC_SKETCH_JSON_SCHEMA } from './sketch-json-schema.js';
 import {
   sketchContextSchema,
   sketchResultSchema,
@@ -97,7 +98,14 @@ async function generateFromClient(
     const data = await client.chatCompletionJson<unknown>(
       {
         messages,
-        response_format: { type: 'json_object' },
+        response_format: {
+          type: 'json_schema',
+          json_schema: {
+            name: 'symbolic_sketch',
+            schema: SYMBOLIC_SKETCH_JSON_SCHEMA,
+            strict: true,
+          },
+        },
       },
       options.signal,
     );

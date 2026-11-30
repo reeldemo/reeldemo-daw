@@ -9,6 +9,13 @@ export interface AiProviderConfig {
   model: string;
   timeoutMs?: number;
   maxRetries?: number;
+  /** Cap completion tokens (reasoning models can otherwise run until timeout). */
+  maxTokens?: number;
+  /**
+   * OpenAI-compatible reasoning effort (`low` | `medium` | `high`).
+   * Omit from the HTTP body when unset (e.g. env explicitly cleared).
+   */
+  reasoningEffort?: string;
   /** Env var name for optional API key (defaults to `REELDEMO_AI_API_KEY`). */
   apiKeyEnvVar?: string;
 }
@@ -42,14 +49,17 @@ export const EXAMPLE_LOCAL_COMPATIBLE_CONFIG: Omit<AiProviderConfig, 'model'> = 
   maxRetries: 2,
 };
 
+export const DEFAULT_AI_MAX_TOKENS = 768;
+
 export function resolveConfig(config: AiProviderConfig): Required<
-  Pick<AiProviderConfig, 'timeoutMs' | 'maxRetries' | 'apiKeyEnvVar'>
+  Pick<AiProviderConfig, 'timeoutMs' | 'maxRetries' | 'apiKeyEnvVar' | 'maxTokens'>
 > &
   AiProviderConfig {
   return {
     ...config,
     timeoutMs: config.timeoutMs ?? 120_000,
     maxRetries: config.maxRetries ?? 3,
+    maxTokens: config.maxTokens ?? DEFAULT_AI_MAX_TOKENS,
     apiKeyEnvVar: config.apiKeyEnvVar ?? 'REELDEMO_AI_API_KEY',
   };
 }

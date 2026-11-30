@@ -13,7 +13,7 @@ When neither variable points at a runnable binary, Electron falls back to the in
 
 ## Build the engine (pinned reference)
 
-Pin `reeldemo-engine` at `74a6f17f20221d0a88881998818fb2d204d8d5a0` and follow that repo’s **build docs** and CI workflow (`.github/workflows/ci.yml`): install toolchain deps, build the **li compiler (lic)** at pin `f577dd42`, run `gen_dsp_tables` / `gen_outbound_assets`, then compile `src/engine.li` to `build/reeldemo-engine`. File-mode contract: `reeldemo-engine/docs/daw-transport.md`.
+Pin `reeldemo-engine` at `61ee00685254b549c1402eb913254d15a17c0353` and follow that repo’s **build docs** and CI workflow (`.github/workflows/ci.yml`): install toolchain deps, build the **li compiler (lic)** at pin `f577dd42`, run `gen_dsp_tables` / `gen_outbound_assets`, then compile `src/engine.li` to `build/reeldemo-engine`. File-mode contract: `reeldemo-engine/docs/daw-transport.md`.
 
 ## Run the desktop app with real audio
 
