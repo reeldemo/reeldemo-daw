@@ -29,11 +29,19 @@ jobs:
           node-version: '20'
 
       - name: Checkout reeldemo-engine at pinned SHA
-        uses: actions/checkout@v4
-        with:
-          repository: reeldemo/reeldemo-engine
-          ref: ${{ env.ENGINE_SHA }}
-          path: vendor/reeldemo-engine
+        env:
+          ENGINE_GIT_URL: ${{ secrets.REELDEMO_ENGINE_GIT_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ENGINE_GIT_URL}" ]; then
+            echo "REELDEMO_ENGINE_GIT_URL repository secret is required to clone reeldemo-engine." >&2
+            exit 1
+          fi
+          mkdir -p vendor
+          rm -rf vendor/reeldemo-engine
+          git clone "${ENGINE_GIT_URL}" vendor/reeldemo-engine
+          git -C vendor/reeldemo-engine checkout "${{ env.ENGINE_SHA }}"
+          git -C vendor/reeldemo-engine rev-parse HEAD
 
       - name: Checkout lic at pinned SHA
         working-directory: ${{ env.ENGINE_ROOT }}
