@@ -137,6 +137,38 @@ export function createMcpServer(session: DawSession): Server {
     } as unknown as Command;
 
     try {
+      if (name === 'import_audio') {
+        const fileName = String(args.fileName ?? 'import.wav');
+        const fileDataBase64 = String(args.fileDataBase64 ?? '');
+        if (!fileDataBase64) {
+          return {
+            content: [{ type: 'text', text: JSON.stringify({ error: 'fileDataBase64_required' }) }],
+            isError: true,
+          };
+        }
+        const fileBytes = base64ToUint8Array(fileDataBase64);
+        const preview = await session.previewAudioImport({
+          fileName,
+          fileBytes,
+          startBeat: typeof args.startBeat === 'number' ? args.startBeat : 0,
+          trackId: typeof args.trackId === 'string' ? args.trackId : undefined,
+          trackName: typeof args.trackName === 'string' ? args.trackName : undefined,
+          clipName: typeof args.clipName === 'string' ? args.clipName : undefined,
+        });
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                ok: true,
+                pendingAiDiff: preview.pendingAiDiff.id,
+                mediaRelativePath: preview.mediaRelativePath,
+                report: preview.report,
+              }),
+            },
+          ],
+        };
+      }
       if (name === 'export_project') {
         const result = await session.exportProject();
         return {
@@ -158,7 +190,7 @@ export function createMcpServer(session: DawSession): Server {
         const fileName = String(args.fileName ?? args.file_name ?? 'import');
         const dataB64 = String(args.data_base64 ?? '');
         const data = base64ToUint8Array(dataB64);
-        session.importFileFromBytes(fileName, data, actor);
+        await session.importFileFromBytes(fileName, data, actor);
         const pending = session.getPendingAiDiff();
         return {
           content: [

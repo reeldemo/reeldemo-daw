@@ -60,10 +60,10 @@ function fixtureProject(): InteropProject {
 }
 
 describe('golden round trip harness', () => {
-  it('round-trips reel-interop-json bytes', () => {
+  it('round-trips reel-interop-json bytes', async () => {
     const registry = getInteropRegistry();
     const exported = registry.exportBytes('fixture.reelinterop', fixtureProject());
-    const result = runGoldenRoundTrip(registry, {
+    const result = await runGoldenRoundTrip(registry, {
       name: 'reel-interop-json',
       fileName: 'fixture.reelinterop',
       input: exported.data,

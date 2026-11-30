@@ -20,13 +20,13 @@ export interface GoldenRoundTripResult {
  * Shared harness for format packages: import bytes → export bytes → re-import → assert.
  * Importer/exporter come from the shared registry (format package registers before running).
  */
-export function runGoldenRoundTrip(
+export async function runGoldenRoundTrip(
   registry: InteropRegistry,
   testCase: GoldenRoundTripCase,
-): GoldenRoundTripResult {
-  const firstImport = registry.importBytes(testCase.fileName, testCase.input);
+): Promise<GoldenRoundTripResult> {
+  const firstImport = await Promise.resolve(registry.importBytes(testCase.fileName, testCase.input));
   const exported = registry.exportBytes(testCase.fileName, firstImport.project);
-  const secondImport = registry.importBytes(testCase.fileName, exported.data);
+  const secondImport = await Promise.resolve(registry.importBytes(testCase.fileName, exported.data));
   testCase.assertInteropEqual(firstImport.project, secondImport.project);
   return {
     name: testCase.name,

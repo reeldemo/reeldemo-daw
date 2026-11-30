@@ -19,3 +19,4 @@ export {
 } from './interop.js';
 export { projectForPlayback } from './playback-project.js';
 export { StubRenderEngine } from './stub-render-engine.js';
+export * from './audio-import.js';

@@ -1,7 +1,8 @@
+import '@reeldemo/interop-audio/init';
 import '@reeldemo/interop-core/init';
 import '@reeldemo/interop-dawproject/register';
 
-import { cloneProject, type Project } from '@reeldemo/core';
+import { isAudioClip, cloneProject, type Project } from '@reeldemo/core';
 import {
   buildImportPreview,
   formatImportReportSummary,
@@ -9,6 +10,7 @@ import {
   projectToInterop,
   type ImportReport,
 } from '@reeldemo/interop-core';
+import { takePendingAudioMedia, takePendingAudioUiMeta } from '@reeldemo/interop-audio';
 import { registerMidiInterop } from '@reeldemo/interop-midi';
 
 import { computeAiDiff, type AiDiff } from './ai-diff.js';
@@ -25,16 +27,59 @@ export interface InteropFileExportResult {
   report: ImportReport;
 }
 
+function attachAudioImportSideEffects(state: CommandBusState, staged: Project): void {
+  for (const clip of Object.values(staged.clips)) {
+    if (!isAudioClip(clip)) continue;
+    const meta = takePendingAudioUiMeta(clip.sourcePath);
+    if (meta) {
+      clip.waveformPeaks = meta.waveformPeaks;
+      clip.originalFileName = meta.originalFileName;
+    }
+    const bytes = takePendingAudioMedia(clip.sourcePath);
+    if (bytes) {
+      state.pendingImportMedia = { relativePath: clip.sourcePath, bytes };
+    }
+  }
+}
+
+export async function stageImportFromBytesAsync(
+  state: CommandBusState,
+  fileName: string,
+  data: Uint8Array,
+  actor: Command['actor'],
+): Promise<{ project: Project; pendingAiDiff: AiDiff }> {
+  const base = getProject(state);
+  const registry = getInteropRegistry();
+  const importResult = await Promise.resolve(registry.importBytes(fileName, data));
+  const preview = buildImportPreview(base, importResult, fileName);
+  attachAudioImportSideEffects(state, preview.stagedProject);
+  const diff = computeAiDiff(base, preview.stagedProject, preview.label);
+  diff.importReport = preview.report;
+  state.pendingAiDiff = diff;
+  state.activity.push(
+    createActivityEntry(
+      actor,
+      'import_file',
+      `import preview ${fileName} (${formatImportReportSummary(preview.report)})`,
+    ),
+  );
+  return { project: base, pendingAiDiff: diff };
+}
+
 export function stageImportFromBytes(
   state: CommandBusState,
   fileName: string,
   data: Uint8Array,
   actor: Command['actor'],
 ): { project: Project; pendingAiDiff: AiDiff } {
-  const base = getProject(state);
   const registry = getInteropRegistry();
-  const importResult = registry.importBytes(fileName, data);
-  const preview = buildImportPreview(base, importResult, fileName);
+  const raw = registry.importBytes(fileName, data);
+  if (raw instanceof Promise) {
+    throw new Error('Async interop import requires DawSession.importFileFromBytes');
+  }
+  const base = getProject(state);
+  const preview = buildImportPreview(base, raw, fileName);
+  attachAudioImportSideEffects(state, preview.stagedProject);
   const diff = computeAiDiff(base, preview.stagedProject, preview.label);
   diff.importReport = preview.report;
   state.pendingAiDiff = diff;
@@ -74,7 +119,6 @@ export function dispatchImportFileCommand(
   return { project, pendingAiDiff };
 }
 
-/** Used by tests / MCP: map-only without staging. */
 export function interopProjectFromCore(project: Project) {
   return projectToInterop(project);
 }

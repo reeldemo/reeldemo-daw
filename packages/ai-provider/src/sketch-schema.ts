@@ -21,7 +21,7 @@ export const sketchTrackSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   color: z.string().min(1),
-  type: z.enum(['synth', 'drums', 'bass']).optional(),
+  type: z.enum(['synth', 'drums', 'bass', 'audio']).optional(),
   presetId: z.enum(['synth.basic', 'drums.basic', 'bass.basic']).optional(),
 });
 

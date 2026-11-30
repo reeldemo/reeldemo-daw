@@ -21,6 +21,7 @@
     "@reeldemo/ai-provider": "workspace:*",
     "@reeldemo/audio": "workspace:*",
     "@reeldemo/core": "workspace:*",
+    "@reeldemo/interop-audio": "workspace:*",
     "@reeldemo/interop-core": "workspace:*",
     "@reeldemo/interop-midi": "workspace:*",
     "@reeldemo/interop-dawproject": "workspace:*",
