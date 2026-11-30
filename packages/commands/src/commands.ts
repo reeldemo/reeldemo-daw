@@ -1,4 +1,4 @@
-import type { Actor, MidiNote } from '@reeldemo/core';
+import type { Actor, InstrumentPresetId, MidiNote, TrackType } from '@reeldemo/core';
 
 export type CommandName =
   | 'create_project'
@@ -15,6 +15,8 @@ export type CommandName =
   | 'set_time_signature'
   | 'set_track_mute'
   | 'set_track_volume'
+  | 'set_track_instrument'
+  | 'set_track_pan'
   | 'rename_project'
   | 'set_session_slot'
   | 'set_session_quantize'
@@ -39,6 +41,7 @@ export interface CreateTrackPayload {
   trackId?: string;
   name: string;
   color?: string;
+  type?: TrackType;
 }
 
 export interface DeleteTrackPayload {
@@ -111,6 +114,17 @@ export interface SetTrackVolumePayload {
   volume: number;
 }
 
+export interface SetTrackInstrumentPayload {
+  trackId: string;
+  presetId: InstrumentPresetId;
+  params?: Record<string, number>;
+}
+
+export interface SetTrackPanPayload {
+  trackId: string;
+  pan: number;
+}
+
 export interface RenameProjectPayload {
   name: string;
 }
@@ -163,6 +177,8 @@ export interface CommandPayloadMap {
   set_time_signature: SetTimeSignaturePayload;
   set_track_mute: SetTrackMutePayload;
   set_track_volume: SetTrackVolumePayload;
+  set_track_instrument: SetTrackInstrumentPayload;
+  set_track_pan: SetTrackPanPayload;
   rename_project: RenameProjectPayload;
   set_session_slot: SetSessionSlotPayload;
   set_session_quantize: SetSessionQuantizePayload;
@@ -194,6 +210,8 @@ export function isCommandName(value: string): value is CommandName {
     'set_time_signature',
     'set_track_mute',
     'set_track_volume',
+    'set_track_instrument',
+    'set_track_pan',
     'rename_project',
     'set_session_slot',
     'set_session_quantize',

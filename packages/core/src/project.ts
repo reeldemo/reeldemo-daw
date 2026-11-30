@@ -1,13 +1,30 @@
+import { defaultInstrumentForTrackType, inferTrackTypeFromName } from './instrument.js';
 import { createId } from './ids.js';
+import { isWireV1Project, migrateV1ProjectToV2, type WireV1Project } from './migrate.js';
 import { createEmptySessionView, ensureSessionRows } from './session.js';
 import {
   PROJECT_SCHEMA_VERSION,
+  isMidiClip,
   type Clip,
   type MidiNote,
   type Project,
   type ProjectDocument,
   type Track,
+  type TrackInstrument,
+  type TrackType,
 } from './types.js';
+
+export function defaultTrackFields(
+  name: string,
+  type?: TrackType,
+): Pick<Track, 'type' | 'pan' | 'instrument'> {
+  const resolved = type ?? inferTrackTypeFromName(name);
+  return {
+    type: resolved,
+    pan: 0,
+    instrument: defaultInstrumentForTrackType(resolved),
+  };
+}
 
 export function createEmptyProject(name = 'Untitled'): Project {
   const now = new Date().toISOString();
@@ -90,8 +107,23 @@ export function removeClip(project: Project, clipId: string): void {
 export function writeNotes(project: Project, clipId: string, notes: MidiNote[]): void {
   const clip = findClip(project, clipId);
   if (!clip) throw new Error(`Clip not found: ${clipId}`);
-  if (clip.kind !== 'midi') throw new Error('Cannot write MIDI notes to non-MIDI clip');
+  if (!isMidiClip(clip)) throw new Error('Cannot write MIDI notes to non-MIDI clip');
   clip.notes = notes;
+  touchProject(project);
+}
+
+export function setTrackInstrument(project: Project, trackId: string, instrument: TrackInstrument): void {
+  const track = findTrack(project, trackId);
+  if (!track) throw new Error(`Track not found: ${trackId}`);
+  track.instrument = instrument;
+  touchProject(project);
+}
+
+export function setTrackPan(project: Project, trackId: string, pan: number): void {
+  if (pan < -1 || pan > 1) throw new Error('pan must be between -1 and 1');
+  const track = findTrack(project, trackId);
+  if (!track) throw new Error(`Track not found: ${trackId}`);
+  track.pan = pan;
   touchProject(project);
 }
 
@@ -124,14 +156,28 @@ export function serializeProject(project: Project): string {
   return JSON.stringify(toDocument(project), null, 2);
 }
 
+function parseProjectBody(project: unknown): Project {
+  if (!project || typeof project !== 'object') {
+    throw new Error('Unsupported or missing schema version');
+  }
+  const record = project as { schemaVersion?: number };
+  if (record.schemaVersion === PROJECT_SCHEMA_VERSION) {
+    const p = project as Project;
+    ensureSessionRows(p);
+    return p;
+  }
+  if (isWireV1Project(project)) {
+    return migrateV1ProjectToV2(project as WireV1Project);
+  }
+  throw new Error('Unsupported or missing schema version');
+}
+
 export function parseProject(json: string): Project {
   const doc = JSON.parse(json) as ProjectDocument;
-  if (!doc.project || doc.project.schemaVersion !== PROJECT_SCHEMA_VERSION) {
-    throw new Error(`Unsupported or missing schema version`);
+  if (!doc.project) {
+    throw new Error('Unsupported or missing schema version');
   }
-  const project = doc.project;
-  ensureSessionRows(project);
-  return project;
+  return parseProjectBody(doc.project);
 }
 
 export function validateProjectShape(project: Project): string[] {
@@ -139,12 +185,20 @@ export function validateProjectShape(project: Project): string[] {
   if (project.tempo <= 0) errors.push('tempo must be positive');
   const clipIds = new Set(Object.keys(project.clips));
   for (const track of project.tracks) {
+    if (track.pan < -1 || track.pan > 1) {
+      errors.push(`track ${track.id} pan out of range`);
+    }
     for (const cid of track.clipIds) {
       if (!clipIds.has(cid)) errors.push(`track ${track.id} references missing clip ${cid}`);
       const clip = project.clips[cid];
       if (clip && clip.trackId !== track.id) {
         errors.push(`clip ${cid} trackId mismatch`);
       }
+    }
+  }
+  for (const clip of Object.values(project.clips)) {
+    if (clip.kind === 'audio' && clip.gain < 0) {
+      errors.push(`clip ${clip.id} gain must be non-negative`);
     }
   }
   return errors;

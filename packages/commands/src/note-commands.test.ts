@@ -2,6 +2,7 @@ import {
   addClip,
   addTrack,
   createEmptyProject,
+  defaultTrackFields,
   historyPush,
   historyUndo,
   type Clip,
@@ -24,6 +25,7 @@ function demoClip(project: ReturnType<typeof createEmptyProject>): Clip {
     solo: false,
     volume: 1,
     clipIds: [],
+    ...defaultTrackFields('Keys', 'synth'),
   };
   addTrack(project, track);
   const clip: Clip = {
@@ -60,8 +62,12 @@ describe('note commands', () => {
       },
     };
     executeCommand(project, cmd);
-    expect(project.clips.clp_1.notes).toHaveLength(2);
-    expect(project.clips.clp_1.notes[1].pitch).toBe(62);
+    const clip = project.clips.clp_1;
+    expect(clip.kind).toBe('midi');
+    if (clip.kind === 'midi') {
+      expect(clip.notes).toHaveLength(2);
+      expect(clip.notes[1].pitch).toBe(62);
+    }
   });
 
   it('update_notes patches fields', () => {
@@ -76,7 +82,10 @@ describe('note commands', () => {
       },
     };
     executeCommand(project, cmd);
-    const note = project.clips.clp_1.notes[0];
+    const clip = project.clips.clp_1;
+    expect(clip.kind).toBe('midi');
+    if (clip.kind !== 'midi') return;
+    const note = clip.notes[0];
     expect(note.pitch).toBe(64);
     expect(note.velocity).toBe(110);
     expect(note.startBeat).toBe(0);
@@ -90,20 +99,26 @@ describe('note commands', () => {
       actor: USER,
       payload: { clipId: 'clp_1', noteIds: ['note_a'] },
     });
-    expect(project.clips.clp_1.notes).toHaveLength(0);
+    const deleted = project.clips.clp_1;
+    expect(deleted.kind).toBe('midi');
+    if (deleted.kind === 'midi') {
+      expect(deleted.notes).toHaveLength(0);
+    }
   });
 
   it('quantize_clip snaps to grid', () => {
     const project = createEmptyProject();
     demoClip(project);
-    project.clips.clp_1.notes[0].startBeat = 0.11;
-    project.clips.clp_1.notes[0].durationBeats = 0.6;
+    const clip = project.clips.clp_1;
+    if (clip.kind !== 'midi') throw new Error('expected midi clip');
+    clip.notes[0].startBeat = 0.11;
+    clip.notes[0].durationBeats = 0.6;
     executeCommand(project, {
       type: 'quantize_clip',
       actor: USER,
       payload: { clipId: 'clp_1', gridBeats: 0.25 },
     });
-    const note = project.clips.clp_1.notes[0];
+    const note = clip.notes[0];
     expect(note.startBeat).toBe(0);
     expect(note.durationBeats).toBe(0.5);
   });
@@ -122,9 +137,12 @@ describe('note commands', () => {
         note: { pitch: 55, startBeat: 2, durationBeats: 1, velocity: 80 },
       },
     });
-    expect(getProject(state).clips.clp_1.notes).toHaveLength(2);
+    const afterAdd = getProject(state).clips.clp_1;
+    expect(afterAdd.kind).toBe('midi');
+    if (afterAdd.kind === 'midi') expect(afterAdd.notes).toHaveLength(2);
 
     historyUndo(state.history);
-    expect(getProject(state).clips.clp_1.notes).toHaveLength(1);
+    const afterUndo = getProject(state).clips.clp_1;
+    if (afterUndo.kind === 'midi') expect(afterUndo.notes).toHaveLength(1);
   });
 });

@@ -4,6 +4,7 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
+import { isMidiClip } from '@reeldemo/core';
 import type { Command } from '@reeldemo/commands';
 import { DawSession, isCommandName } from '@reeldemo/commands';
 
@@ -35,6 +36,12 @@ export function createMcpServer(session: DawSession): Server {
       if (!clip) {
         return {
           content: [{ type: 'text', text: JSON.stringify({ error: 'clip_not_found' }) }],
+          isError: true,
+        };
+      }
+      if (!isMidiClip(clip)) {
+        return {
+          content: [{ type: 'text', text: JSON.stringify({ error: 'not_a_midi_clip' }) }],
           isError: true,
         };
       }

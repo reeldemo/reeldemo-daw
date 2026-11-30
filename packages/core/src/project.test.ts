@@ -4,6 +4,7 @@ import {
   addClip,
   addTrack,
   createEmptyProject,
+  defaultTrackFields,
   parseProject,
   quantizeMidiNotes,
   serializeProject,
@@ -20,6 +21,7 @@ describe('project model', () => {
       muted: false,
       solo: false,
       volume: 1,
+      ...defaultTrackFields('Drums', 'drums'),
     });
     addClip(p, {
       id: 'c1',
@@ -32,7 +34,7 @@ describe('project model', () => {
     });
     const json = serializeProject(p);
     const round = parseProject(json);
-    expect(round.schemaVersion).toBe(1);
+    expect(round.schemaVersion).toBe(2);
     expect(round.tracks).toHaveLength(1);
     expect(round.clips.c1?.name).toBe('Clip');
   });
@@ -46,6 +48,7 @@ describe('project model', () => {
       muted: false,
       solo: false,
       volume: 1,
+      ...defaultTrackFields('Bass', 'bass'),
     });
     addClip(p, {
       id: 'c1',
@@ -59,7 +62,11 @@ describe('project model', () => {
     writeNotes(p, 'c1', [
       { id: 'n1', pitch: 36, startBeat: 0, durationBeats: 1, velocity: 100 },
     ]);
-    expect(p.clips.c1?.notes).toHaveLength(1);
+    const clip = p.clips.c1;
+    expect(clip?.kind).toBe('midi');
+    if (clip?.kind === 'midi') {
+      expect(clip.notes).toHaveLength(1);
+    }
   });
 
   it('quantizeMidiNotes snaps start and duration', () => {

@@ -1,4 +1,4 @@
-import type { Clip, Project } from '@reeldemo/core';
+import type { MidiClip, Project } from '@reeldemo/core';
 
 import type { AudioEngine, PlayOptions } from './types.js';
 
@@ -13,8 +13,8 @@ function beatToSeconds(beat: number, tempo: number): number {
   return (beat * 60) / tempo;
 }
 
-function midiClipsInProject(project: Project): Clip[] {
-  const clips: Clip[] = [];
+function midiClipsInProject(project: Project): MidiClip[] {
+  const clips: MidiClip[] = [];
   for (const clipId of Object.keys(project.clips)) {
     const clip = project.clips[clipId];
     if (clip.kind === 'midi') {

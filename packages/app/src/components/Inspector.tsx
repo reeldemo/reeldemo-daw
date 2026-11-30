@@ -56,7 +56,8 @@ export function Inspector({
           <ul className="inspector__meta">
             <li>{selectedClip.name}</li>
             <li>
-              {selectedClip.lengthBeats} beats · {selectedClip.notes.length} notes
+              {selectedClip.lengthBeats} beats ·{' '}
+              {selectedClip.kind === 'midi' ? `${selectedClip.notes.length} notes` : 'audio clip'}
             </li>
           </ul>
         ) : (

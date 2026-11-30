@@ -3,6 +3,7 @@ import {
   addTrack,
   assignSessionSlot,
   createEmptyProject,
+  defaultTrackFields,
   ensureSessionRows,
   type Clip,
 } from '@reeldemo/core';
@@ -24,6 +25,7 @@ function sessionFixture() {
     muted: false,
     solo: false,
     volume: 1,
+    ...defaultTrackFields('Hats', 'drums'),
   });
   const clip: Clip = {
     id: 'clp_hat',
@@ -61,6 +63,7 @@ describe('session commands', () => {
       muted: false,
       solo: false,
       volume: 1,
+      ...defaultTrackFields('Bass', 'bass'),
     });
     addClip(project, {
       id: 'clp_bass',

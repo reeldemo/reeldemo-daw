@@ -24,6 +24,7 @@ const SCHEMAS: Record<CommandName, McpToolDef['inputSchema']> = {
       name: { type: 'string' },
       trackId: { type: 'string' },
       color: { type: 'string' },
+      type: { type: 'string', enum: ['synth', 'drums', 'bass'] },
     },
     required: ['name'],
   },
@@ -148,6 +149,26 @@ const SCHEMAS: Record<CommandName, McpToolDef['inputSchema']> = {
     properties: { trackId: { type: 'string' }, volume: { type: 'number' } },
     required: ['trackId', 'volume'],
   },
+  set_track_instrument: {
+    type: 'object',
+    properties: {
+      trackId: { type: 'string' },
+      presetId: { type: 'string', enum: ['synth.basic', 'drums.basic', 'bass.basic'] },
+      params: {
+        type: 'object',
+        additionalProperties: { type: 'number' },
+      },
+    },
+    required: ['trackId', 'presetId'],
+  },
+  set_track_pan: {
+    type: 'object',
+    properties: {
+      trackId: { type: 'string' },
+      pan: { type: 'number', minimum: -1, maximum: 1 },
+    },
+    required: ['trackId', 'pan'],
+  },
   rename_project: {
     type: 'object',
     properties: { name: { type: 'string' } },
@@ -218,6 +239,8 @@ const DESCRIPTIONS: Record<CommandName, string> = {
   set_time_signature: 'Set project time signature.',
   set_track_mute: 'Mute or unmute a track.',
   set_track_volume: 'Set track volume 0–1.',
+  set_track_instrument: 'Set track instrument preset and optional parameter map.',
+  set_track_pan: 'Set track panning -1 (left) to 1 (right).',
   rename_project: 'Rename the project.',
   set_session_slot: 'Assign a clip to a session slot (or clear).',
   set_session_quantize: 'Set session launch quantize grid in beats.',

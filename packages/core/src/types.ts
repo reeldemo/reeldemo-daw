@@ -1,5 +1,7 @@
 /** Schema version for on-disk project JSON. Bump on breaking changes. */
-export const PROJECT_SCHEMA_VERSION = 1;
+export const PROJECT_SCHEMA_VERSION = 2;
+
+export const LEGACY_PROJECT_SCHEMA_VERSION = 1;
 
 export type ActorKind = 'user' | 'ai' | 'agent';
 
@@ -24,23 +26,56 @@ export interface MidiNote {
 
 export type ClipKind = 'midi' | 'audio';
 
-export interface Clip {
+export type TrackType = 'synth' | 'drums' | 'bass';
+
+export type InstrumentPresetId = 'synth.basic' | 'drums.basic' | 'bass.basic';
+
+export interface TrackInstrument {
+  presetId: InstrumentPresetId;
+  params: Record<string, number>;
+}
+
+export interface ClipBase {
   id: string;
   name: string;
-  kind: ClipKind;
   trackId: string;
   startBeat: number;
   lengthBeats: number;
+}
+
+export interface MidiClip extends ClipBase {
+  kind: 'midi';
   notes: MidiNote[];
+}
+
+export interface AudioClip extends ClipBase {
+  kind: 'audio';
+  sourcePath: string;
+  offsetSamples: number;
+  lengthSamples: number;
+  gain: number;
+}
+
+export type Clip = MidiClip | AudioClip;
+
+export function isMidiClip(clip: Clip): clip is MidiClip {
+  return clip.kind === 'midi';
+}
+
+export function isAudioClip(clip: Clip): clip is AudioClip {
+  return clip.kind === 'audio';
 }
 
 export interface Track {
   id: string;
   name: string;
+  type: TrackType;
   color: string;
   muted: boolean;
   solo: boolean;
   volume: number;
+  pan: number;
+  instrument: TrackInstrument;
   clipIds: string[];
 }
 

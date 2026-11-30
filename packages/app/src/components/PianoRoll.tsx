@@ -66,16 +66,14 @@ export function PianoRoll({
   const rows = MAX_PITCH - MIN_PITCH + 1;
   const endBeat = useMemo(() => {
     if (!clip) return 8;
-    return Math.max(
-      clip.lengthBeats,
-      8,
-      ...clip.notes.map((n) => n.startBeat + n.durationBeats),
-    );
+    const noteEnds =
+      clip.kind === 'midi' ? clip.notes.map((n) => n.startBeat + n.durationBeats) : [];
+    return Math.max(clip.lengthBeats, 8, ...noteEnds);
   }, [clip]);
 
   const gridWidth = endBeat * BEAT_W;
 
-  const notes = clip?.notes ?? [];
+  const notes = clip?.kind === 'midi' ? clip.notes : [];
 
   const clearSelection = useCallback(() => setSelected(new Set()), []);
 

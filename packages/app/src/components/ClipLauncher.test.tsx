@@ -1,4 +1,11 @@
-import { addClip, addTrack, assignSessionSlot, createEmptyProject, ensureSessionRows } from '@reeldemo/core';
+import {
+  addClip,
+  addTrack,
+  assignSessionSlot,
+  createEmptyProject,
+  defaultTrackFields,
+  ensureSessionRows,
+} from '@reeldemo/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -14,6 +21,7 @@ describe('ClipLauncher', () => {
       muted: false,
       solo: false,
       volume: 1,
+      ...defaultTrackFields('Drums', 'drums'),
     });
     addClip(project, {
       id: 'clp_1',

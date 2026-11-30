@@ -1,4 +1,4 @@
-import type { Clip, Project } from '@reeldemo/core';
+import type { MidiClip, Project } from '@reeldemo/core';
 
 const SAMPLE_RATE = 44_100;
 const MIDI_A4 = 69;
@@ -26,7 +26,7 @@ export function renderProjectWavStub(project: Project): Uint8Array {
   const totalSamples = beatToSample(totalBeats, project.tempo);
   const samples = new Float32Array(totalSamples);
 
-  const clips = Object.values(project.clips).filter((c): c is Clip => c.kind === 'midi');
+  const clips = Object.values(project.clips).filter((c): c is MidiClip => c.kind === 'midi');
   for (const clip of clips) {
     for (const note of clip.notes) {
       const start = beatToSample(clip.startBeat + note.startBeat, project.tempo);
