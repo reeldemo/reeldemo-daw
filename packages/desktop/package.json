@@ -15,10 +15,12 @@
   },
   "dependencies": {
     "@reeldemo/app": "workspace:*",
+    "@reeldemo/audio": "workspace:*",
     "@reeldemo/commands": "workspace:*",
     "@reeldemo/core": "workspace:*",
     "@reeldemo/ipc": "workspace:*",
     "@reeldemo/mcp": "workspace:*",
+    "@reeldemo/native-engine": "workspace:*",
     "@reeldemo/python-engine": "workspace:*"
   },
   "devDependencies": {

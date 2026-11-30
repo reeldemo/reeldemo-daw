@@ -1,8 +1,9 @@
+import { renderResultToPcmPayload } from '@reeldemo/audio';
 import { DawSession } from '@reeldemo/commands';
 import type { AiDiff, ActivityEntry, BusConfig, Command, JobRecord } from '@reeldemo/commands';
 import type { LicenseGateSnapshot, Project } from '@reeldemo/core';
 import { StubLicenseGate } from '@reeldemo/core';
-import type { IpcApi } from '@reeldemo/ipc';
+import type { IpcApi, RenderPlaybackBufferOptions } from '@reeldemo/ipc';
 import type { PythonEngineHealth } from '@reeldemo/python-engine';
 
 declare global {
@@ -92,8 +93,26 @@ function wrapSession(session: DawSession, isElectron: boolean): DawBridge {
     createJob: (kind) => Promise.resolve(session.createJob(kind)),
     getJob: (id) => Promise.resolve(session.getJob(id)),
     cancelJob: (id) => Promise.resolve(session.cancelJob(id)),
-    exportProject: () => session.exportProject(),
+    exportProject: (options) => session.exportProject(options),
     saveMixdown: () => Promise.resolve({ saved: false }),
+    renderPlaybackBuffer: async (options?: RenderPlaybackBufferOptions) => {
+      const { render, stub } = await session.renderPlaybackBuffer(options);
+      const payload = renderResultToPcmPayload(render);
+      return {
+        sampleRate: payload.sampleRate,
+        channels: payload.channels,
+        frameLength: payload.frameLength,
+        pcm: payload.pcm,
+        stub,
+        engineAvailable: false,
+      };
+    },
+    getRenderEngineInfo: () =>
+      Promise.resolve({
+        engineAvailable: false,
+        stub: true,
+        kind: session.renderEngine.kind,
+      }),
   };
 }
 

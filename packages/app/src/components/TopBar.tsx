@@ -9,6 +9,12 @@ export function TopBar({
   modeRung,
   onModeChange,
   onPlay,
+  onStop,
+  loop,
+  onToggleLoop,
+  isPlaying,
+  isRendering,
+  previewEngineLabel,
   aiSidebarOpen,
   onToggleAiSidebar,
   onAbout,
@@ -19,6 +25,12 @@ export function TopBar({
   modeRung: ModeRung;
   onModeChange: (m: ModeRung) => void;
   onPlay: () => void;
+  onStop: () => void;
+  loop: boolean;
+  onToggleLoop: () => void;
+  isPlaying: boolean;
+  isRendering: boolean;
+  previewEngineLabel?: string;
   aiSidebarOpen: boolean;
   onToggleAiSidebar: () => void;
   onAbout?: () => void;
@@ -39,12 +51,28 @@ export function TopBar({
       </div>
       <ModeLadder active={modeRung} onChange={onModeChange} />
       <div className="top-bar__transport">
-        <button type="button" className="chip" onClick={onPlay}>
+        <button type="button" className="chip" onClick={onPlay} disabled={isPlaying}>
           Play
         </button>
-        <button type="button" className="chip chip--ghost" disabled>
+        <button type="button" className="chip chip--ghost" onClick={onStop} disabled={!isPlaying}>
+          Stop
+        </button>
+        <button
+          type="button"
+          className={`chip ${loop ? 'chip--active' : 'chip--ghost'}`}
+          onClick={onToggleLoop}
+          aria-pressed={loop}
+        >
           Loop
         </button>
+        {isRendering ? (
+          <span className="chip chip--ghost render-indicator" title="Re-rendering mix">
+            Rendering…
+          </span>
+        ) : null}
+        {previewEngineLabel ? (
+          <span className="chip chip--ghost">{previewEngineLabel}</span>
+        ) : null}
         <span className="chip chip--trial">{trialLabel}</span>
         {onAbout ? (
           <button type="button" className="chip chip--ghost" onClick={onAbout}>

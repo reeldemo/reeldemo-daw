@@ -27,7 +27,8 @@ Desktop-first Electron app with a **single command bus** shared by the UI, built
 ┌─────────────────────────────────────┐
 │ Electron main                       │
 │  DawSession (command bus + history) │
-│  ipcMain handlers                   │
+│  NativeRenderEngine (stdio mock)    │
+│  ipcMain handlers + render IPC      │
 │  optional: MCP stdio (REELDEMO_…)     │
 └──────────────┬──────────────────────┘
                │ IPC
@@ -35,7 +36,8 @@ Desktop-first Electron app with a **single command bus** shared by the UI, built
 │ Renderer (React / Vite)              │
 │  Prompt bar → stub AI generator      │
 │  AI Diff review                      │
-│  Web Audio preview                   │
+│  RenderedBufferPlayer (Web Audio PCM) │
+│  Web Audio preview (dev web only)    │
 └─────────────────────────────────────┘
 ```
 

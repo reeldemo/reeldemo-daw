@@ -19,10 +19,12 @@
   "license": "MIT",
   "dependencies": {
     "@reeldemo/ai-provider": "workspace:*",
+    "@reeldemo/audio": "workspace:*",
     "@reeldemo/core": "workspace:*",
     "@reeldemo/python-engine": "workspace:*"
   },
   "devDependencies": {
+    "@reeldemo/native-engine": "workspace:*",
     "vitest": "^2.1.8"
   }
 }

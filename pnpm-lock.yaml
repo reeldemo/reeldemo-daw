@@ -107,6 +107,9 @@ importers:
       '@reeldemo/ai-provider':
         specifier: workspace:*
         version: link:../ai-provider
+      '@reeldemo/audio':
+        specifier: workspace:*
+        version: link:../audio
       '@reeldemo/core':
         specifier: workspace:*
         version: link:../core
@@ -114,6 +117,9 @@ importers:
         specifier: workspace:*
         version: link:../python-engine
     devDependencies:
+      '@reeldemo/native-engine':
+        specifier: workspace:*
+        version: link:../native-engine
       vitest:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@22.20.7)(jsdom@25.0.1)
@@ -129,6 +135,9 @@ importers:
       '@reeldemo/app':
         specifier: workspace:*
         version: link:../app
+      '@reeldemo/audio':
+        specifier: workspace:*
+        version: link:../audio
       '@reeldemo/commands':
         specifier: workspace:*
         version: link:../commands
@@ -141,6 +150,9 @@ importers:
       '@reeldemo/mcp':
         specifier: workspace:*
         version: link:../mcp
+      '@reeldemo/native-engine':
+        specifier: workspace:*
+        version: link:../native-engine
       '@reeldemo/python-engine':
         specifier: workspace:*
         version: link:../python-engine

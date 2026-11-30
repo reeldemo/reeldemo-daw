@@ -12,6 +12,9 @@ export interface ExportWavResult {
   byteLength: number;
   stub: boolean;
   message: string;
+  sampleRate?: number;
+  bitDepth?: 16 | 24;
+  savedPath?: string;
 }
 
 export interface PythonEngineSidecar {

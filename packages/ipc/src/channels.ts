@@ -27,12 +27,27 @@ export const IPC_CHANNELS = {
   cancelJob: 'daw:cancelJob',
   exportProject: 'daw:exportProject',
   saveMixdown: 'daw:saveMixdown',
+  renderPlaybackBuffer: 'daw:renderPlaybackBuffer',
+  getRenderEngineInfo: 'daw:getRenderEngineInfo',
 } as const;
 
 export interface SaveMixdownResult {
   saved: boolean;
   filePath?: string;
   fileName?: string;
+}
+
+export interface RenderPlaybackBufferResult {
+  sampleRate: number;
+  channels: number;
+  frameLength: number;
+  pcm: ArrayBuffer;
+  stub: boolean;
+  engineAvailable: boolean;
+}
+
+export interface RenderPlaybackBufferOptions {
+  aiDiffIncludeExisting?: boolean;
 }
 
 export interface IpcApi {
@@ -73,15 +88,21 @@ export interface IpcApi {
   createJob(kind: string): Promise<JobRecord>;
   getJob(id: string): Promise<JobRecord | undefined>;
   cancelJob(id: string): Promise<JobRecord | undefined>;
-  exportProject(): Promise<{
+  exportProject(options?: { bitDepth?: 16 | 24 }): Promise<{
     format: 'wav';
     byteLength: number;
     stub: boolean;
     message: string;
+    sampleRate?: number;
+    bitDepth?: 16 | 24;
     data: string;
   }>;
   saveMixdown(payload: {
     dataBase64: string;
     suggestedName: string;
   }): Promise<SaveMixdownResult>;
+  renderPlaybackBuffer(
+    options?: RenderPlaybackBufferOptions,
+  ): Promise<RenderPlaybackBufferResult>;
+  getRenderEngineInfo(): Promise<{ engineAvailable: boolean; stub: boolean; kind: string }>;
 }
