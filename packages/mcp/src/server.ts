@@ -4,7 +4,7 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
-import { isMidiClip } from '@reeldemo/core';
+import { base64ToUint8Array, uint8ArrayToBase64, isMidiClip } from '@reeldemo/core';
 import type { Command } from '@reeldemo/commands';
 import { DawSession, isCommandName } from '@reeldemo/commands';
 
@@ -149,6 +149,43 @@ export function createMcpServer(session: DawSession): Server {
                 byteLength: result.byteLength,
                 stub: result.stub,
                 message: result.message,
+              }),
+            },
+          ],
+        };
+      }
+      if (name === 'import_file') {
+        const fileName = String(args.fileName ?? args.file_name ?? 'import');
+        const dataB64 = String(args.data_base64 ?? '');
+        const data = base64ToUint8Array(dataB64);
+        session.importFileFromBytes(fileName, data, actor);
+        const pending = session.getPendingAiDiff();
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                ok: true,
+                pendingAiDiff: pending?.id ?? null,
+                importReport: pending?.importReport ?? null,
+              }),
+            },
+          ],
+        };
+      }
+      if (name === 'export_file') {
+        const fileName = String(args.fileName ?? 'export.reelinterop');
+        const result = session.exportInteropFile(fileName);
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                ok: true,
+                fileName: result.fileName,
+                byteLength: result.data.byteLength,
+                data_base64: uint8ArrayToBase64(result.data),
+                report: result.report,
               }),
             },
           ],

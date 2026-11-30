@@ -301,6 +301,19 @@ const SCHEMAS: Record<CommandName, McpToolDef['inputSchema']> = {
     properties: { format: { type: 'string', enum: ['wav'] } },
     required: ['format'],
   },
+  import_file: {
+    type: 'object',
+    properties: {
+      fileName: { type: 'string' },
+      data_base64: { type: 'string' },
+    },
+    required: ['fileName', 'data_base64'],
+  },
+  export_file: {
+    type: 'object',
+    properties: { fileName: { type: 'string' } },
+    required: ['fileName'],
+  },
 };
 
 const DESCRIPTIONS: Record<CommandName, string> = {
@@ -340,6 +353,9 @@ const DESCRIPTIONS: Record<CommandName, string> = {
   stop_all_session: 'Stop every launched session clip.',
   record_session_to_arrangement: 'Record playing session clips to the arrangement.',
   export_project: 'Export mixdown as WAV (trial gated; stub renderer in M1).',
+  import_file:
+    'Import a foreign file via the interop registry; stages an AI Diff preview with ImportReport.',
+  export_file: 'Export the current project to a registered interop file format.',
 };
 
 export function listMcpToolDefs(): McpToolDef[] {

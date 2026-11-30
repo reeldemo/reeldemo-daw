@@ -33,6 +33,7 @@ import { startAiGeneration, type AiGenerationOptions } from './ai-generation.js'
 import { getAiProviderInfo } from './ai-provider-info.js';
 import { startAiSketchJob as enqueueAiSketchJob, type AiSketchJobRequest } from './ai-provider-jobs.js';
 import type { JobRecord } from './jobs.js';
+import { exportProjectToInteropFile, stageImportFromBytes } from './interop.js';
 import { stubAiCommandBatch } from './stub-ai-generator.js';
 
 export interface DawSessionOptions {
@@ -248,6 +249,15 @@ export class DawSession {
 
   async disconnectRenderEngine(): Promise<void> {
     await this.renderEngine.disconnect();
+  }
+
+  importFileFromBytes(fileName: string, data: Uint8Array, actor: Command['actor']): AiDiff | null {
+    const { pendingAiDiff } = stageImportFromBytes(this.state, fileName, data, actor);
+    return pendingAiDiff;
+  }
+
+  exportInteropFile(fileName: string) {
+    return exportProjectToInteropFile(this.getProject(), fileName);
   }
 
   private assertExportAllowed(): void {

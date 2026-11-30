@@ -1,4 +1,7 @@
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
+
+import { formatImportReportSummary } from '@reeldemo/interop-core';
+import { base64ToUint8Array } from '@reeldemo/core';
 
 import { renderResultToPcmPayload } from '@reeldemo/audio';
 import type { Command } from '@reeldemo/commands';
@@ -12,6 +15,27 @@ const AI_ACTOR = {
   id: 'reeldemo-ai',
   displayName: 'AI',
 };
+
+const USER_ACTOR = {
+  kind: 'user' as const,
+  id: 'user',
+  displayName: 'You',
+};
+
+function interopImportResponse(
+  session: DawSession,
+  fileName: string,
+): import('@reeldemo/ipc').InteropImportResult {
+  const diff = session.getPendingAiDiff();
+  const report = diff?.importReport;
+  return {
+    pendingAiDiffId: diff?.id ?? null,
+    fileName,
+    reportSummary: report ? formatImportReportSummary(report) : 'no report',
+    dropped: report?.dropped.length ?? 0,
+    warnings: report?.warnings.length ?? 0,
+  };
+}
 
 export function registerIpcHandlers(session: DawSession): void {
   ipcMain.handle(IPC_CHANNELS.getProject, () => session.getProject());
@@ -124,4 +148,54 @@ export function registerIpcHandlers(session: DawSession): void {
     stub: session.renderEngine.isStubRender(),
     kind: session.renderEngine.kind,
   }));
+
+  ipcMain.handle(IPC_CHANNELS.interopPickAndImport, async () => {
+    const result = await dialog.showOpenDialog({
+      properties: ['openFile'],
+      filters: [
+        { name: 'Import', extensions: ['reelinterop', 'interop', 'mid', 'midi', 'wav', 'json'] },
+      ],
+    });
+    if (result.canceled || !result.filePaths[0]) {
+      return { canceled: true as const };
+    }
+    const filePath = result.filePaths[0];
+    const fileName = filePath.split(/[/\\]/).pop() ?? 'import';
+    const data = await readFile(filePath);
+    session.importFileFromBytes(fileName, new Uint8Array(data), USER_ACTOR);
+    return interopImportResponse(session, fileName);
+  });
+
+  ipcMain.handle(
+    IPC_CHANNELS.interopImportBytes,
+    (_e, payload: { fileName: string; dataBase64: string }) => {
+      const data = base64ToUint8Array(payload.dataBase64);
+      session.importFileFromBytes(payload.fileName, data, USER_ACTOR);
+      return interopImportResponse(session, payload.fileName);
+    },
+  );
+
+  ipcMain.handle(IPC_CHANNELS.interopImportPath, async (_e, payload: { filePath: string }) => {
+    const fileName = payload.filePath.split(/[/\\]/).pop() ?? 'import';
+    const data = await readFile(payload.filePath);
+    session.importFileFromBytes(fileName, new Uint8Array(data), USER_ACTOR);
+    return interopImportResponse(session, fileName);
+  });
+
+  ipcMain.handle(
+    IPC_CHANNELS.interopPickAndExport,
+    async (_e, payload: { suggestedName: string }) => {
+      const pick = await dialog.showSaveDialog({
+        defaultPath: payload.suggestedName,
+        filters: [{ name: 'Interop', extensions: ['reelinterop', 'json'] }],
+      });
+      if (pick.canceled || !pick.filePath) {
+        return { canceled: true as const };
+      }
+      const fileName = pick.filePath.split(/[/\\]/).pop() ?? payload.suggestedName;
+      const exported = session.exportInteropFile(fileName);
+      await writeFile(pick.filePath, exported.data);
+      return { saved: true, filePath: pick.filePath, fileName };
+    },
+  );
 }

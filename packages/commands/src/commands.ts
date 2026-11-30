@@ -36,7 +36,9 @@ export type CommandName =
   | 'stop_session_clip'
   | 'stop_all_session'
   | 'record_session_to_arrangement'
-  | 'export_project';
+  | 'export_project'
+  | 'import_file'
+  | 'export_file';
 
 export interface CommandEnvelope<T extends CommandName = CommandName> {
   type: T;
@@ -231,6 +233,15 @@ export interface ExportProjectPayload {
   format: 'wav';
 }
 
+export interface ImportFilePayload {
+  fileName: string;
+  data: Uint8Array;
+}
+
+export interface ExportFilePayload {
+  fileName: string;
+}
+
 export interface CommandPayloadMap {
   create_project: CreateProjectPayload;
   create_track: CreateTrackPayload;
@@ -268,6 +279,8 @@ export interface CommandPayloadMap {
   stop_all_session: Record<string, never>;
   record_session_to_arrangement: RecordSessionToArrangementPayload;
   export_project: ExportProjectPayload;
+  import_file: ImportFilePayload;
+  export_file: ExportFilePayload;
 }
 
 export type Command = {
@@ -312,6 +325,8 @@ export function isCommandName(value: string): value is CommandName {
     'stop_all_session',
     'record_session_to_arrangement',
     'export_project',
+    'import_file',
+    'export_file',
   ];
   return names.includes(value as CommandName);
 }

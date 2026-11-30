@@ -29,7 +29,19 @@ export const IPC_CHANNELS = {
   saveMixdown: 'daw:saveMixdown',
   renderPlaybackBuffer: 'daw:renderPlaybackBuffer',
   getRenderEngineInfo: 'daw:getRenderEngineInfo',
+  interopPickAndImport: 'interop:pickAndImport',
+  interopImportBytes: 'interop:importBytes',
+  interopImportPath: 'interop:importPath',
+  interopPickAndExport: 'interop:pickAndExport',
 } as const;
+
+export interface InteropImportResult {
+  pendingAiDiffId: string | null;
+  fileName: string;
+  reportSummary: string;
+  dropped: number;
+  warnings: number;
+}
 
 export interface SaveMixdownResult {
   saved: boolean;
@@ -105,4 +117,14 @@ export interface IpcApi {
     options?: RenderPlaybackBufferOptions,
   ): Promise<RenderPlaybackBufferResult>;
   getRenderEngineInfo(): Promise<{ engineAvailable: boolean; stub: boolean; kind: string }>;
+  interopPickAndImport(): Promise<InteropImportResult | { canceled: true }>;
+  interopImportBytes(payload: {
+    fileName: string;
+    dataBase64: string;
+  }): Promise<InteropImportResult>;
+  interopImportPath(payload: { filePath: string }): Promise<InteropImportResult>;
+  interopPickAndExport(payload: { suggestedName: string }): Promise<
+    | { saved: boolean; filePath?: string; fileName?: string }
+    | { canceled: true }
+  >;
 }

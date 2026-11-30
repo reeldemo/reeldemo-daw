@@ -330,6 +330,9 @@ function applyOne(project: Project, cmd: Command): string[] {
     }
     case 'export_project':
       return created;
+    case 'import_file':
+    case 'export_file':
+      return created;
     default: {
       const _exhaustive: never = cmd;
       throw new Error(`Unknown command: ${(_exhaustive as Command).type}`);

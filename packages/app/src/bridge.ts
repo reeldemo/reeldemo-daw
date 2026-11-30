@@ -1,5 +1,6 @@
 import { renderResultToPcmPayload } from '@reeldemo/audio';
-import { DawSession } from '@reeldemo/commands';
+import { DawSession, exportProjectToInteropFile } from '@reeldemo/commands';
+import { base64ToUint8Array } from '@reeldemo/core';
 import type { AiDiff, ActivityEntry, BusConfig, Command, JobRecord } from '@reeldemo/commands';
 import type { LicenseGateSnapshot, Project } from '@reeldemo/core';
 import { StubLicenseGate } from '@reeldemo/core';
@@ -113,7 +114,44 @@ function wrapSession(session: DawSession, isElectron: boolean): DawBridge {
         stub: true,
         kind: session.renderEngine.kind,
       }),
+    interopPickAndImport: async () => ({ canceled: true as const }),
+    interopImportBytes: async (payload) => {
+      const data = base64ToUint8Array(payload.dataBase64);
+      session.importFileFromBytes(payload.fileName, data, {
+        kind: 'user',
+        id: 'user',
+        displayName: 'You',
+      });
+      const diff = session.getPendingAiDiff();
+      return {
+        pendingAiDiffId: diff?.id ?? null,
+        fileName: payload.fileName,
+        reportSummary: diff?.importReport
+          ? `${diff.importReport.mapped.length} mapped, ${diff.importReport.warnings.length} warning(s)`
+          : '',
+        dropped: diff?.importReport?.dropped.length ?? 0,
+        warnings: diff?.importReport?.warnings.length ?? 0,
+      };
+    },
+    interopImportPath: async () => {
+      throw new Error('interopImportPath requires Electron');
+    },
+    interopPickAndExport: async (payload) => {
+      const exported = exportProjectToInteropFile(session.getProject(), payload.suggestedName);
+      downloadInteropBlob(exported.data, payload.suggestedName);
+      return { saved: true, fileName: payload.suggestedName };
+    },
   };
+}
+
+function downloadInteropBlob(bytes: Uint8Array, fileName: string): void {
+  const blob = new Blob([Uint8Array.from(bytes)]);
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = fileName;
+  anchor.click();
+  URL.revokeObjectURL(url);
 }
 
 export function getDawBridge(): DawBridge {

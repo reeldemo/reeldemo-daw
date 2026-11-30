@@ -18,6 +18,7 @@
     "@reeldemo/audio": "workspace:*",
     "@reeldemo/commands": "workspace:*",
     "@reeldemo/core": "workspace:*",
+    "@reeldemo/interop-core": "workspace:*",
     "@reeldemo/ipc": "workspace:*",
     "@reeldemo/mcp": "workspace:*",
     "@reeldemo/native-engine": "workspace:*",

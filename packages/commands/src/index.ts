@@ -12,5 +12,10 @@ export * from './ai-provider-info.js';
 export * from './stub-ai-generator.js';
 export * from './session.js';
 export { DEFAULT_BUS_CONFIG } from './config.js';
+export {
+  stageImportFromBytes,
+  exportProjectToInteropFile,
+  type InteropFileExportResult,
+} from './interop.js';
 export { projectForPlayback } from './playback-project.js';
 export { StubRenderEngine } from './stub-render-engine.js';

@@ -11,6 +11,7 @@ import {
   type Project,
   type Track,
 } from '@reeldemo/core';
+import type { ImportReport } from '@reeldemo/interop-core';
 
 export type AiDiffChangeKind = 'added' | 'changed' | 'removed';
 
@@ -48,6 +49,8 @@ export interface AiDiff {
   baseProject: Project;
   stagedProject: Project;
   items: AiDiffItem[];
+  /** Present when the diff was produced by a file import. */
+  importReport?: ImportReport;
 }
 
 let diffSeq = 0;
