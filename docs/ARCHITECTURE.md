@@ -13,6 +13,8 @@ Desktop-first Electron app with a **single command bus** shared by the UI, built
 | `@reeldemo/mcp` | MCP stdio server exposing one tool per command (+ `get_job` / `cancel_job` stubs) |
 | `@reeldemo/ipc` | Electron IPC channel names and renderer `IpcApi` types |
 | `@reeldemo/audio` | Pluggable `AudioEngine`; Web Audio preview in renderer |
+| `@reeldemo/engine-protocol` | Stdio frame codec, `RenderRequest` wire format, `projectToRenderRequest` sync |
+| `@reeldemo/native-engine` | Spawn/supervise `reeldemo-engine` binary; `NativeRenderEngine` offline render |
 | `@reeldemo/python-engine` | Sidecar interface stub (numpy pipeline from `reeldemo-ableton` later) |
 | `@reeldemo/app` | Desktop UI shell (approved 2026-11-30 direction: timeline center, inspector right, collapsible AI sidebar) |
 | `@reeldemo/desktop` | Electron main + preload; hosts session, IPC, optional MCP stdio mode |
