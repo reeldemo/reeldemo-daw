@@ -132,14 +132,13 @@ function buildMetaEvents(interop: InteropProject, ppq: number): MidiEvent[] {
     });
   }
   for (const ts of interop.timeSignatureEvents) {
-    const denomPower = Math.log2(ts.denominator);
     timed.push({
       absTick: beatToTick(positionBarToSmfBeat(interop, ts.positionBar), ppq),
       deltaTime: 0,
       type: 'timeSignature',
       meta: true,
       numerator: ts.numerator,
-      denominator: Number.isFinite(denomPower) ? denomPower : 2,
+      denominator: ts.denominator,
       metronome: 24,
       thirtyseconds: 8,
     });

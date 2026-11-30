@@ -124,7 +124,8 @@ function collectGlobalMeta(
       if (event.type === 'setTempo' && 'microsecondsPerBeat' in event) {
         tempoEvents.push({ positionBeat: beat, bpm: bpmFromSmfTempo(event.microsecondsPerBeat) });
       } else if (event.type === 'timeSignature' && 'numerator' in event) {
-        const denominator = Math.pow(2, event.denominator);
+        // midi-file >=1.2 exposes the real denominator (4 for 4/4), not the SMF power-of-two byte.
+        const denominator = event.denominator;
         rawTimeSignatures.push({ beat, numerator: event.numerator, denominator });
       } else if (event.type === 'marker' && 'text' in event) {
         markers.push({ positionBeat: beat, name: event.text });
