@@ -21,6 +21,8 @@
     "@reeldemo/audio": "workspace:*",
     "@reeldemo/core": "workspace:*",
     "@reeldemo/engine-protocol": "workspace:*",
+    "@reeldemo/interop-core": "workspace:*",
+    "@reeldemo/interop-midi": "workspace:*",
     "libflacjs": "5.6.0"
   },
   "devDependencies": {

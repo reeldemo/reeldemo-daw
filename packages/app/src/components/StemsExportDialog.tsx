@@ -4,6 +4,7 @@ export type StemsExportSettings = {
   format: 'wav' | 'flac';
   bitDepth: 16 | 24;
   tailSeconds: number;
+  includeMidi: boolean;
 };
 
 export function StemsExportDialog({
@@ -23,6 +24,7 @@ export function StemsExportDialog({
   const [format, setFormat] = useState<'wav' | 'flac'>('wav');
   const [bitDepth, setBitDepth] = useState<16 | 24>(16);
   const [tailSeconds, setTailSeconds] = useState(0);
+  const [includeMidi, setIncludeMidi] = useState(true);
 
   if (!open) return null;
 
@@ -71,6 +73,15 @@ export function StemsExportDialog({
             disabled={!canExport}
           />
         </label>
+        <label className="stems-dialog__field stems-dialog__field--checkbox">
+          <input
+            type="checkbox"
+            checked={includeMidi}
+            onChange={(e) => setIncludeMidi(e.target.checked)}
+            disabled={!canExport}
+          />
+          <span>Include MIDI (.mid) per track</span>
+        </label>
         {exportStatus ? <p className="muted">{exportStatus}</p> : null}
         <div className="stems-dialog__actions">
           <button type="button" className="btn btn--ghost" onClick={onClose}>
@@ -85,6 +96,7 @@ export function StemsExportDialog({
                 format,
                 bitDepth,
                 tailSeconds,
+                includeMidi,
               })
             }
           >

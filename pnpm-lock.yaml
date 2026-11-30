@@ -260,6 +260,12 @@ importers:
       '@reeldemo/engine-protocol':
         specifier: workspace:*
         version: link:../engine-protocol
+      '@reeldemo/interop-core':
+        specifier: workspace:*
+        version: link:../interop-core
+      '@reeldemo/interop-midi':
+        specifier: workspace:*
+        version: link:../interop-midi
       libflacjs:
         specifier: 5.6.0
         version: 5.6.0

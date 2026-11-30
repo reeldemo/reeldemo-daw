@@ -34,6 +34,11 @@ export function stemFlacFileName(index: number, trackName: string): string {
   return `${num} ${sanitizeStemFileLabel(trackName)}.flac`;
 }
 
+export function stemMidFileName(index: number, trackName: string): string {
+  const num = String(index + 1).padStart(2, '0');
+  return `${num} ${sanitizeStemFileLabel(trackName)}.mid`;
+}
+
 export function planStems(project: Project): {
   stems: PlannedStem[];
   skippedMutedTrackIds: string[];

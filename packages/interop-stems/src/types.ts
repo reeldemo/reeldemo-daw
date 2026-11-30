@@ -7,6 +7,8 @@ export interface StemExportOptions {
   bitDepth?: WavBitDepth;
   /** Extra silence after the last clip, in seconds (clamped 0–10). */
   tailSeconds?: number;
+  /** When true, emit a type-0 SMF per stem beside each audio file. */
+  includeMidi?: boolean;
 }
 
 export interface StemFilePayload {

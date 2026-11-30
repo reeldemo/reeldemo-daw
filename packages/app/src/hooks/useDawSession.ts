@@ -316,6 +316,7 @@ export function useDawSession() {
           format: settings.format,
           bitDepth: settings.bitDepth,
           tailSeconds: settings.tailSeconds,
+          includeMidi: settings.includeMidi,
         });
         await refresh();
         const folderName = `${project.name} stems`;

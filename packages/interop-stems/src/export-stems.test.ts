@@ -129,4 +129,24 @@ describe('exportStems', () => {
     expect(readWavDataByteLength(wav)).toBe(projectRenderLengthSamples(project, sr, 0) * 4);
     await engine.disconnect();
   });
+
+  it('adds per-track .mid files when includeMidi is set', async () => {
+    const engine = new NativeRenderEngine({
+      binaryPath: defaultMockEnginePath(),
+      pingIntervalMs: 120_000,
+    });
+    await engine.connect();
+    const project = projectWithTracks();
+    const result = await exportStems(engine, project, { bitDepth: 16, includeMidi: true });
+    expect(result.files).toHaveLength(6);
+    const mids = result.files.filter((f) => f.fileName.endsWith('.mid'));
+    expect(mids).toHaveLength(3);
+    for (const file of mids) {
+      expect(file.mimeType).toBe('audio/midi');
+      expect(file.fileName).toMatch(/^\d{2} .+\.mid$/);
+      const header = Buffer.from(file.data.subarray(0, 4)).toString('ascii');
+      expect(header).toBe('MThd');
+    }
+    await engine.disconnect();
+  });
 });
