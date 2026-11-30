@@ -7,6 +7,8 @@ test.describe('renderer boot', () => {
     page.on('console', (msg) => {
       if (msg.type() === 'error') errors.push(msg.text());
     });
+    await page.route('**/*fonts.googleapis.com/**', (route) => route.abort());
+    await page.route('**/*fonts.gstatic.com/**', (route) => route.abort());
 
     await page.goto('/');
     await expect(page.locator('#root')).not.toBeEmpty({ timeout: 20_000 });
