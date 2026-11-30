@@ -14,7 +14,7 @@ Desktop-first Electron app with a **single command bus** shared by the UI, built
 | `@reeldemo/ipc` | Electron IPC channel names and renderer `IpcApi` types |
 | `@reeldemo/audio` | Pluggable `AudioEngine`; Web Audio preview in renderer |
 | `@reeldemo/python-engine` | Sidecar interface stub (numpy pipeline from `reeldemo-ableton` later) |
-| `@reeldemo/app` | Minimal React shell (provisional styling — Mobbin study pending) |
+| `@reeldemo/app` | Desktop UI shell (approved 2026-11-30 direction: timeline center, inspector right, collapsible AI sidebar) |
 | `@reeldemo/desktop` | Electron main + preload; hosts session, IPC, optional MCP stdio mode |
 
 ## Process model (desktop)
