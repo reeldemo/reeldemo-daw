@@ -1,5 +1,4 @@
 import '@reeldemo/interop-core/init';
-import '@reeldemo/interop-midi/register';
 import '@reeldemo/interop-dawproject/register';
 
 import { cloneProject, type Project } from '@reeldemo/core';

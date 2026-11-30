@@ -4,6 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { XMLValidationError } from 'xmllint-wasm';
 
 /** True when native `libxml2` xmllint is on PATH. */
 export function isNativeXmllintAvailable(): boolean {
@@ -35,7 +36,7 @@ async function validateWithWasmXmllint(xml: string, xsdPath: string): Promise<vo
     schema: [{ fileName: schemaName, contents: schemaContents }],
   });
   if (!result.valid) {
-    const detail = result.errors.map((e) => e.rawMessage ?? e.message).join('\n');
+    const detail = result.errors.map((e: XMLValidationError) => e.rawMessage ?? e.message).join('\n');
     throw new Error(`XSD validation failed (${schemaName}): ${detail || result.rawOutput}`);
   }
 }
