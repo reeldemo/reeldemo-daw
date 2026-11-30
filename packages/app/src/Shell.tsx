@@ -80,7 +80,6 @@ export function Shell() {
     <div className="desktop-shell">
       <TopBar
         project={project}
-        license={session.license}
         modeRung={session.modeRung}
         onModeChange={session.setModeRung}
         onPlay={() => void session.playPreview()}

@@ -96,7 +96,7 @@ export function useDawSession() {
   const runAiGeneration = useCallback(
     async (prompt: string) => {
       if (!license?.canUseAiGeneration) {
-        setStatus('AI generation is locked after trial.');
+        setStatus('AI generation is not available.');
         return;
       }
 
@@ -269,7 +269,7 @@ export function useDawSession() {
 
   const exportDawproject = useCallback(async () => {
     if (!license?.canExport) {
-      setExportStatus('Export is locked after trial.');
+      setExportStatus('Export is not available.');
       return;
     }
     if (!project) {
@@ -303,7 +303,7 @@ export function useDawSession() {
   const exportStems = useCallback(
     async (settings: StemsExportSettings) => {
       if (!license?.canExport) {
-        setExportStatus('Export is locked after trial.');
+        setExportStatus('Export is not available.');
         return;
       }
       if (!project) {
@@ -359,7 +359,7 @@ export function useDawSession() {
   const exportMixdown = useCallback(
     async (bitDepth: 16 | 24 = 16) => {
       if (!license?.canExport) {
-        setExportStatus('Export is locked after trial.');
+        setExportStatus('Export is not available.');
         return;
       }
       if (!project) {
