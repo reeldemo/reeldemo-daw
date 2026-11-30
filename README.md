@@ -1,6 +1,20 @@
 # Reeldemo DAW
 
-AI-first DAW with built-in generator and MCP server (**desktop-first** via Electron).
+**Reeldemo DAW: AI suggests. You decide.**
+
+Desktop-first digital audio workstation with built-in AI generation, an MCP tool server, and Electron packaging. The arrangement model and command bus are engine-agnostic so the UI, agents, and offline render pipeline share one session.
+
+## Features
+
+- **MIDI** — import and export standard MIDI files
+- **Audio** — import and export WAV (mixdown and interchange)
+- **Stems** — multi-track stem export
+- **DAWproject** — import and export [DAWproject](https://github.com/bitwig/dawproject) for cross-DAW project exchange
+- **AI Diff** — AI and agent command batches are staged for review before apply (you stay in control)
+
+## AI
+
+Music and arrangement suggestions are **Built with MiniMax M3.1-Flash**. The product uses **AI** features throughout (not “SI”). Optional cloud token features may be offered for monetisation; local editing and the open-source codebase remain MIT.
 
 ## Development
 
@@ -8,8 +22,10 @@ Requirements: Node 20+, pnpm 9+.
 
 ```bash
 pnpm install
-pnpm build
+pnpm lint
+pnpm typecheck
 pnpm test
+pnpm build
 ```
 
 ### Browser dev shell (renderer only)
@@ -31,25 +47,23 @@ VITE_DEV_SERVER_URL=http://127.0.0.1:5173 pnpm --filter @reeldemo/app dev &
 VITE_DEV_SERVER_URL=http://127.0.0.1:5173 pnpm --filter @reeldemo/desktop dev
 ```
 
-MCP stdio server (shares the same tool surface as the UI):
+### MCP stdio server
+
+Shares the same tool surface as the UI:
 
 ```bash
 pnpm --filter @reeldemo/mcp build
 node packages/mcp/dist/cli.js
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-## Milestone M1
-
-Engine-agnostic core: project model, command bus, AI Diff, MCP parity, minimal provisional UI shell, Web Audio preview, Electron desktop entrypoint. Python generation pipeline is interface-only (not bundled yet).
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+This repository is [MIT](LICENSE).
 
-The native audio engine (planned) may be licensed separately; that licence is still open.
+The li engine (**reeldemo-engine**) is also MIT, like the core, SDK, and plugin packages in this monorepo. It lives in a **separate repository** (not vendored here). Monetisation is planned via optional cloud token features, not proprietary engine licensing.
 
 ## Issues
 
-User stories and epic: GitHub issues #1–#26 in this repo.
+User stories and epics are tracked in GitHub issues in this repo.
