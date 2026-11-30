@@ -1,4 +1,6 @@
-export { dawprojectExporter } from './format.js';
+export { dawprojectExporter, dawprojectImporter } from './format.js';
+export { importDawprojectBytes } from './import-dawproject.js';
+export { readProjectXml } from './read-project-xml.js';
 export { writeProjectXml, audioClipEmbedKey, type AudioClipEmbedIndex } from './write-project-xml.js';
 export { writeMetadataXml } from './write-metadata-xml.js';
 export {

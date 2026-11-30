@@ -25,3 +25,20 @@ export function beatAtBarFromInterop(
   }
   return beat;
 }
+
+/** Bar index containing `beat` (0-based) using the interop time-signature map built so far. */
+export function barAtBeatFromInterop(
+  events: InteropTimeSignatureEvent[],
+  beat: number,
+): number {
+  let cursorBeat = 0;
+  let bar = 0;
+  while (cursorBeat < beat) {
+    const barLen = beatsPerBar(timeSignatureAtBar(events, bar));
+    const nextBarStart = cursorBeat + barLen;
+    if (beat < nextBarStart) return bar;
+    cursorBeat = nextBarStart;
+    bar += 1;
+  }
+  return bar;
+}
