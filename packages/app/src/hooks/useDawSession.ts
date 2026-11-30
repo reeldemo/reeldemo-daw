@@ -5,10 +5,16 @@ import type { ActivityEntry, AiDiff, BusConfig } from '@reeldemo/commands';
 import { buildAiDiffAudibleProject } from '@reeldemo/commands';
 import { mixdownFilename, uint8ArrayToBase64, type Project } from '@reeldemo/core';
 
-import { getDawBridge, type DawBridge } from '../bridge.js';
 import { base64ToUint8Array } from '@reeldemo/core';
 
-import { downloadBinaryBlob, downloadWavBlob, wavBytesFromExportData } from '../lib/mixdown-save.js';
+import { getDawBridge, type DawBridge } from '../bridge.js';
+import type { StemsExportSettings } from '../components/StemsExportDialog.js';
+import {
+  downloadBinaryBlob,
+  downloadBlob,
+  downloadWavBlob,
+  wavBytesFromExportData,
+} from '../lib/mixdown-save.js';
 import { useRenderedPlayback } from './useRenderedPlayback.js';
 import { useWebPreviewPlayback } from './useWebPreviewPlayback.js';
 
@@ -294,6 +300,61 @@ export function useDawSession() {
     }
   }, [bridge, license?.canExport, project, refresh]);
 
+  const exportStems = useCallback(
+    async (settings: StemsExportSettings) => {
+      if (!license?.canExport) {
+        setExportStatus('Export is locked after trial.');
+        return;
+      }
+      if (!project) {
+        setExportStatus('No project loaded.');
+        return;
+      }
+      try {
+        setExportStatus('Rendering stems…');
+        const result = await bridge.exportStems({
+          format: settings.format,
+          bitDepth: settings.bitDepth,
+          tailSeconds: settings.tailSeconds,
+        });
+        await refresh();
+        const folderName = `${project.name} stems`;
+        if (bridge.isElectron) {
+          const saved = await bridge.saveStemsBundle({
+            directoryName: folderName,
+            files: result.files.map((f) => ({
+              fileName: f.fileName,
+              dataBase64: f.data,
+            })),
+          });
+          if (saved.saved) {
+            const skippedParts: string[] = [];
+            if (result.skippedMutedTrackIds.length) {
+              skippedParts.push(`${result.skippedMutedTrackIds.length} muted`);
+            }
+            if (result.skippedAudioTrackIds.length) {
+              skippedParts.push(`${result.skippedAudioTrackIds.length} audio (L4)`);
+            }
+            const skippedNote = skippedParts.length ? ` (skipped ${skippedParts.join(', ')})` : '';
+            setExportStatus(
+              `Saved ${result.files.length} stem(s) to ${saved.directory ?? 'folder'}${skippedNote}`,
+            );
+          } else {
+            setExportStatus('Stems export cancelled.');
+          }
+        } else {
+          for (const file of result.files) {
+            downloadBlob(wavBytesFromExportData(file.data), file.fileName, file.mimeType);
+          }
+          setExportStatus(`Downloaded ${result.files.length} stem file(s).`);
+        }
+      } catch (e) {
+        setExportStatus(e instanceof Error ? e.message : 'Stems export failed');
+      }
+    },
+    [bridge, license?.canExport, project, refresh],
+  );
+
   const exportMixdown = useCallback(
     async (bitDepth: 16 | 24 = 16) => {
       if (!license?.canExport) {
@@ -454,6 +515,7 @@ export function useDawSession() {
     importMidi,
     importMidiFromFile,
     exportDawproject,
+    exportStems,
     modeRung,
     setModeRung,
     refresh,

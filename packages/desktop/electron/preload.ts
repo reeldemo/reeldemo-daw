@@ -39,6 +39,9 @@ const api: IpcApi = {
   interopImportBytes: (payload) => ipcRenderer.invoke(IPC_CHANNELS.interopImportBytes, payload),
   interopImportPath: (payload) => ipcRenderer.invoke(IPC_CHANNELS.interopImportPath, payload),
   interopPickAndExport: (payload) => ipcRenderer.invoke(IPC_CHANNELS.interopPickAndExport, payload),
+  exportStems: (options) => ipcRenderer.invoke(IPC_CHANNELS.exportStems, options),
+  exportMixdown: (options) => ipcRenderer.invoke(IPC_CHANNELS.exportMixdown, options),
+  saveStemsBundle: (payload) => ipcRenderer.invoke(IPC_CHANNELS.saveStemsBundle, payload),
 };
 
 contextBridge.exposeInMainWorld('reeldemoDaw', {

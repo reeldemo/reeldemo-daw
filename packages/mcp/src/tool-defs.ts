@@ -338,6 +338,22 @@ const SCHEMAS: Record<CommandName, McpToolDef['inputSchema']> = {
       },
     },
   },
+  export_stems: {
+    type: 'object',
+    properties: {
+      format: { type: 'string', enum: ['wav', 'flac'] },
+      bitDepth: { type: 'integer', enum: [16, 24] },
+      tailSeconds: { type: 'number' },
+    },
+  },
+  export_mixdown: {
+    type: 'object',
+    properties: {
+      format: { type: 'string', enum: ['wav', 'flac'] },
+      bitDepth: { type: 'integer', enum: [16, 24] },
+      tailSeconds: { type: 'number' },
+    },
+  },
 };
 
 const DESCRIPTIONS: Record<CommandName, string> = {
@@ -385,6 +401,10 @@ const DESCRIPTIONS: Record<CommandName, string> = {
   export_midi:
     'Export project (or selected tracks) as SMF type 0/1 with tempo, time signature, and markers. Always available (not trial-gated).',
   export_dawproject: 'Export project as DAWproject (.dawproject ZIP, Bitwig open exchange format).',
+  export_stems:
+    'Export per-track stems WAV 16/24 or FLAC via solo render (trial gated; skips muted tracks).',
+  export_mixdown:
+    'Export master mixdown WAV 16/24 or FLAC (trial gated; uses NativeRenderEngine or stub).',
 };
 
 export function listMcpToolDefs(): McpToolDef[] {
