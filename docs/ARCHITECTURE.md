@@ -41,9 +41,9 @@ Browser dev mode instantiates `DawSession` in the renderer for parity testing wi
 
 Default: `aiApplyMode: 'ai-diff'`. AI and agent command batches are staged; the user accepts or rejects atomically. Direct apply is available by setting `aiApplyMode` to `'direct'` (exposed via IPC for future settings UI).
 
-## Licensing (stub)
+## Licensing
 
-`LicenseGate`: after trial, **export** and **AI generation** lock; editing remains free. M1 uses `StubLicenseGate` (trial always active).
+Repository code is [MIT](../LICENSE). Product gating (unchanged in M1): `LicenseGate` — after trial, **export** and **AI generation** lock; editing remains free. M1 uses `StubLicenseGate` (trial always active). The planned native audio engine may be licensed separately.
 
 ## Open product decisions (unchanged in code)
 

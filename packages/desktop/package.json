@@ -2,7 +2,7 @@
   "name": "@reeldemo/desktop",
   "version": "0.0.1",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "description": "Reeldemo DAW — Electron shell (desktop-first)",
   "main": "dist-electron/main.js",
   "scripts": {
