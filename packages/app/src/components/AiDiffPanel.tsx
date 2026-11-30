@@ -9,6 +9,8 @@ export function AiDiffPanel({
   onDiscard,
   onApplyItem,
   onDiscardItem,
+  onPreviewPendingOnly,
+  onPreviewWithArrangement,
   reviewMode,
   onReviewModeChange,
   selectedItems,
@@ -22,6 +24,8 @@ export function AiDiffPanel({
   onDiscard: () => void;
   onApplyItem: (index: number) => void;
   onDiscardItem: (index: number) => void;
+  onPreviewPendingOnly: () => void;
+  onPreviewWithArrangement: () => void;
   reviewMode: boolean;
   onReviewModeChange: (v: boolean) => void;
   selectedItems: Set<number>;
@@ -45,6 +49,14 @@ export function AiDiffPanel({
           Direct apply (default off)
         </label>
       </header>
+      <div className="ai-diff__preview">
+        <button type="button" className="btn btn--ghost" onClick={onPreviewPendingOnly}>
+          Preview pending
+        </button>
+        <button type="button" className="btn btn--ghost" onClick={onPreviewWithArrangement}>
+          Preview with arrangement
+        </button>
+      </div>
       <div className="ai-diff__actions">
         <button
           type="button"

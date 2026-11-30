@@ -5,10 +5,12 @@ import type { Command } from './commands.js';
 import {
   acceptAiDiff,
   applyDiffItemsToProject,
+  buildAiDiffAudibleProject,
   computeAiDiff,
   rejectAiDiff,
 } from './ai-diff.js';
 import {
+  acceptPendingAiDiff,
   applyPendingAiDiffItems,
   createCommandBus,
   dispatchBatch,
@@ -63,6 +65,25 @@ describe('AI Diff', () => {
     const undone = historyUndo(state.history);
     expect(undone).not.toBeNull();
     expect(undone!.tracks.length).toBe(0);
+  });
+
+  it('acceptPendingAiDiff assigns new clips to session slots', () => {
+    const state = createCommandBus(createEmptyProject(), { aiApplyMode: 'ai-diff' });
+    dispatchBatch(state, stubAiCommandBatch('house', AI));
+    acceptPendingAiDiff(state);
+    const project = getProject(state);
+    const filled = project.session!.rows.flatMap((r) => r.slots).filter((s) => s.clipId);
+    expect(filled.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('buildAiDiffAudibleProject can exclude arrangement', () => {
+    const base = createEmptyProject();
+    const staged = structuredClone(base);
+    executeBatch(staged, stubAiCommandBatch('x', AI));
+    const diff = computeAiDiff(base, staged);
+    const pendingOnly = buildAiDiffAudibleProject(diff, false);
+    expect(Object.keys(pendingOnly.clips).length).toBeGreaterThan(0);
+    expect(base.tracks.length).toBe(0);
   });
 
   it('applyDiffItemsToProject merges track add', () => {

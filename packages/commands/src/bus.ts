@@ -1,4 +1,5 @@
 import {
+  assignClipsToFirstFreeScene,
   cloneProject,
   createEmptyProject,
   createHistory,
@@ -136,10 +137,21 @@ export function dispatchBatch(state: CommandBusState, commands: Command[]): Disp
   return { project: next, pendingAiDiff: null };
 }
 
+function collectAddedClipIds(diff: AiDiff, indices?: number[]): string[] {
+  const pick = indices ? new Set(indices) : null;
+  return diff.items
+    .filter((item, i) => {
+      if (pick && !pick.has(i)) return false;
+      return item.entity === 'clip' && item.kind === 'added';
+    })
+    .map((item) => (item as { clipId: string }).clipId);
+}
+
 export function acceptPendingAiDiff(state: CommandBusState): Project | null {
   const diff = state.pendingAiDiff;
   if (!diff) return null;
   const next = acceptAiDiff(diff);
+  assignClipsToFirstFreeScene(next, collectAddedClipIds(diff));
   historyPush(state.history, next);
   state.pendingAiDiff = null;
   state.activity.push(
@@ -157,6 +169,7 @@ export function applyPendingAiDiffItems(state: CommandBusState, indices: number[
   if (!diff || indices.length === 0) return null;
   const base = getProject(state);
   const next = applyDiffItemsToProject(base, diff, indices);
+  assignClipsToFirstFreeScene(next, collectAddedClipIds(diff, indices));
   historyPush(state.history, next);
   const remaining = aiDiffWithoutItems(diff, indices);
   state.pendingAiDiff = remaining;

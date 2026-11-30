@@ -25,6 +25,8 @@ describe('AiDiffPanel', () => {
         onDiscard={() => {}}
         onApplyItem={() => {}}
         onDiscardItem={() => {}}
+        onPreviewPendingOnly={() => {}}
+        onPreviewWithArrangement={() => {}}
         reviewMode={false}
         onReviewModeChange={() => {}}
         selectedItems={new Set()}

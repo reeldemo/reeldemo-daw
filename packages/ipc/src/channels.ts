@@ -24,7 +24,14 @@ export const IPC_CHANNELS = {
   getJob: 'daw:getJob',
   cancelJob: 'daw:cancelJob',
   exportProject: 'daw:exportProject',
+  saveMixdown: 'daw:saveMixdown',
 } as const;
+
+export interface SaveMixdownResult {
+  saved: boolean;
+  filePath?: string;
+  fileName?: string;
+}
 
 export interface IpcApi {
   getProject(): Promise<Project>;
@@ -57,4 +64,8 @@ export interface IpcApi {
     message: string;
     data: string;
   }>;
+  saveMixdown(payload: {
+    dataBase64: string;
+    suggestedName: string;
+  }): Promise<SaveMixdownResult>;
 }

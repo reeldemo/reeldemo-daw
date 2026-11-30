@@ -23,6 +23,8 @@ const api: IpcApi = {
   getJob: (id) => ipcRenderer.invoke(IPC_CHANNELS.getJob, id),
   cancelJob: (id) => ipcRenderer.invoke(IPC_CHANNELS.cancelJob, id),
   exportProject: () => ipcRenderer.invoke(IPC_CHANNELS.exportProject),
+  saveMixdown: (payload: { dataBase64: string; suggestedName: string }) =>
+    ipcRenderer.invoke(IPC_CHANNELS.saveMixdown, payload),
 };
 
 contextBridge.exposeInMainWorld('reeldemoDaw', {

@@ -3,6 +3,8 @@ import { SESSION_SLOT_COUNT, type Project } from '@reeldemo/core';
 
 import { USER_ACTOR } from '../lib/userActor.js';
 
+const CLIP_MIME = 'application/x-reeldemo-clip-id';
+
 export function ClipLauncher({
   project,
   onSelectClip,
@@ -99,6 +101,22 @@ export function ClipLauncher({
                     type="button"
                     key={slotIndex}
                     className={`clip-launcher__slot ${clip ? '' : 'clip-launcher__slot--empty'} ${stateClass}`}
+                    onDragOver={(e) => {
+                      if (e.dataTransfer.types.includes(CLIP_MIME)) {
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = 'copy';
+                      }
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const clipId = e.dataTransfer.getData(CLIP_MIME);
+                      if (!clipId) return;
+                      void onDispatch({
+                        type: 'set_session_slot',
+                        actor: USER_ACTOR,
+                        payload: { trackId: track.id, slotIndex, clipId },
+                      });
+                    }}
                     onClick={() => {
                       if (!clip) return;
                       if (state === 'playing') {

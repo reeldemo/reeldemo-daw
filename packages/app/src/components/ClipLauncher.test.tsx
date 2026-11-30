@@ -36,4 +36,5 @@ describe('ClipLauncher', () => {
       expect.objectContaining({ type: 'launch_scene', payload: { sceneIndex: 0 } }),
     );
   });
+
 });

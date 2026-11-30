@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 import type { Clip, Project } from '@reeldemo/core';
 
 import type { ModeRung } from '../hooks/useDawSession.js';
@@ -14,7 +12,6 @@ export function Inspector({
   selectedClip,
   detailView,
   onDetailViewChange,
-  detailPane,
   canExport,
   onExportMixdown,
   exportStatus,
@@ -24,7 +21,6 @@ export function Inspector({
   selectedClip: Clip | null;
   detailView: DetailView;
   onDetailViewChange: (v: DetailView) => void;
-  detailPane: ReactNode;
   canExport: boolean;
   onExportMixdown: () => void;
   exportStatus?: string;
@@ -47,7 +43,9 @@ export function Inspector({
           Clip launcher
         </button>
       </div>
-      <div className="inspector__detail">{detailPane}</div>
+      <p className="muted inspector__detail-hint">
+        Piano roll &amp; clip launcher open in the detail panel below the timeline.
+      </p>
       <MixerStrip project={project} modeRung={modeRung} />
       {modeRung === 'produce' || modeRung === 'arrange' ? <EffectsPanel /> : null}
       <section className="inspector__clip">
