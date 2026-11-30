@@ -1,7 +1,6 @@
 import decodeAiff from '@audio/decode-aiff';
 import decodeWav from '@audio/decode-wav';
 
-import { decodeFlacFile } from './flac-runtime.js';
 import type { AudioFileFormat } from './detect-format.js';
 import { detectAudioFormat } from './detect-format.js';
 import type { PlanarPcm } from './pcm.js';
@@ -22,6 +21,7 @@ export async function decodeAudioFile(
       return { format, pcm };
     }
     case 'flac': {
+      const { decodeFlacFile } = await import('./flac-runtime.js');
       const pcm = await decodeFlacFile(bytes);
       return { format, pcm };
     }
