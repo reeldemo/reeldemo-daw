@@ -17,4 +17,5 @@ export default defineWorkspace([
   'packages/interop-audio/vitest.config.ts',
   'packages/app/vitest.config.ts',
   'packages/interop-stems/vitest.config.ts',
+  'packages/desktop/vitest.config.ts',
 ]);
