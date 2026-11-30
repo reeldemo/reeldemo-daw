@@ -86,6 +86,10 @@ export class NativeRenderEngine implements ProjectRenderEngine {
     await this.supervisor.start();
   }
 
+  isStubRender(): boolean {
+    return !this.supervisor?.isRunning;
+  }
+
   async disconnect(): Promise<void> {
     await this.stop();
     if (this.supervisor) {

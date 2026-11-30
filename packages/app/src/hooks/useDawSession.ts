@@ -7,6 +7,8 @@ import { mixdownFilename, type Project } from '@reeldemo/core';
 
 import { getDawBridge, type DawBridge } from '../bridge.js';
 import { downloadWavBlob, wavBytesFromExportData } from '../lib/mixdown-save.js';
+import { useRenderedPlayback } from './useRenderedPlayback.js';
+import { useWebPreviewPlayback } from './useWebPreviewPlayback.js';
 
 export type ModeRung = 'sketch' | 'beat' | 'arrange' | 'produce';
 
@@ -181,60 +183,90 @@ export function useDawSession() {
     [bridge, refresh],
   );
 
-  const exportMixdown = useCallback(async () => {
-    if (!license?.canExport) {
-      setExportStatus('Export is locked after trial.');
-      return;
-    }
-    if (!project) {
-      setExportStatus('No project loaded.');
-      return;
-    }
-    try {
-      setExportStatus('Rendering WAV…');
-      const result = await bridge.exportProject();
-      await refresh();
-      const fileName = mixdownFilename(project.name);
-      if (bridge.isElectron) {
-        const saved = await bridge.saveMixdown({
-          dataBase64: result.data,
-          suggestedName: fileName,
-        });
-        if (saved.saved && saved.fileName) {
-          setExportStatus(`Saved mixdown: ${saved.fileName}`);
-        } else {
-          setExportStatus('Mixdown export cancelled.');
-        }
-      } else {
-        const bytes = wavBytesFromExportData(result.data);
-        downloadWavBlob(bytes, fileName);
-        setExportStatus(`Downloaded mixdown: ${fileName}`);
+  const nativePlayback = useRenderedPlayback(bridge, project, pendingAiDiff);
+  const webPlayback = useWebPreviewPlayback(project);
+
+  const exportMixdown = useCallback(
+    async (bitDepth: 16 | 24 = 16) => {
+      if (!license?.canExport) {
+        setExportStatus('Export is locked after trial.');
+        return;
       }
-    } catch (e) {
-      setExportStatus(e instanceof Error ? e.message : 'Export failed');
-    }
-  }, [bridge, license?.canExport, project, refresh]);
+      if (!project) {
+        setExportStatus('No project loaded.');
+        return;
+      }
+      try {
+        setExportStatus('Rendering WAV…');
+        const result = await bridge.exportProject({ bitDepth });
+        await refresh();
+        const fileName =
+          bitDepth === 16
+            ? mixdownFilename(project.name)
+            : mixdownFilename(project.name).replace(/\.wav$/i, `-24bit.wav`);
+        if (bridge.isElectron) {
+          const saved = await bridge.saveMixdown({
+            dataBase64: result.data,
+            suggestedName: fileName,
+          });
+          if (saved.saved && saved.fileName) {
+            setExportStatus(`Saved mixdown: ${saved.fileName}`);
+          } else {
+            setExportStatus('Mixdown export cancelled.');
+          }
+        } else {
+          const bytes = wavBytesFromExportData(result.data);
+          downloadWavBlob(bytes, fileName);
+          setExportStatus(`Downloaded mixdown: ${fileName}`);
+        }
+      } catch (e) {
+        setExportStatus(e instanceof Error ? e.message : 'Export failed');
+      }
+    },
+    [bridge, license?.canExport, project, refresh],
+  );
 
   const playPreview = useCallback(async () => {
-    if (!project) return;
-    const engine = new WebAudioPreviewEngine();
-    await engine.playProject(project);
-    setStatus('Playing Web Audio preview.');
-  }, [project]);
+    if (bridge.isElectron) {
+      await nativePlayback.play();
+      setStatus('Playing rendered mix buffer.');
+    } else {
+      await webPlayback.play();
+      setStatus('Playing Web Audio preview.');
+    }
+  }, [bridge.isElectron, nativePlayback, webPlayback]);
+
+  const stopPreview = useCallback(async () => {
+    if (bridge.isElectron) {
+      await nativePlayback.stop();
+    } else {
+      await webPlayback.stop();
+    }
+    setStatus('Stopped.');
+  }, [bridge.isElectron, nativePlayback, webPlayback]);
 
   const playAiDiffPreview = useCallback(
     async (includeExisting: boolean) => {
       if (!pendingAiDiff) return;
-      const previewProject = buildAiDiffAudibleProject(pendingAiDiff, includeExisting);
-      const engine = new WebAudioPreviewEngine();
-      await engine.playProject(previewProject);
-      setStatus(
-        includeExisting
-          ? 'Playing AI Diff preview with arrangement.'
-          : 'Playing pending AI clips only.',
-      );
+      if (bridge.isElectron) {
+        await nativePlayback.playAiDiffPreview(includeExisting);
+        setStatus(
+          includeExisting
+            ? 'Playing AI Diff preview with arrangement.'
+            : 'Playing pending AI clips only.',
+        );
+      } else {
+        const previewProject = buildAiDiffAudibleProject(pendingAiDiff, includeExisting);
+        const engine = new WebAudioPreviewEngine();
+        await engine.playProject(previewProject);
+        setStatus(
+          includeExisting
+            ? 'Playing AI Diff preview with arrangement.'
+            : 'Playing pending AI clips only.',
+        );
+      }
     },
-    [pendingAiDiff],
+    [bridge.isElectron, nativePlayback, pendingAiDiff],
   );
 
   const undoLast = useCallback(async () => {
@@ -274,6 +306,9 @@ export function useDawSession() {
     setDirectApply,
     playPreview,
     playAiDiffPreview,
+    stopPreview,
+    playback: bridge.isElectron ? nativePlayback : null,
+    webPlaybackLabel: bridge.isElectron ? undefined : webPlayback.engineLabel,
     undoLast,
   };
 }

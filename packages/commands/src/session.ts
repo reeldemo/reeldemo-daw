@@ -1,10 +1,13 @@
+import { exportWav, type ProjectRenderEngine, type WavBitDepth } from '@reeldemo/audio';
 import type { LicenseGate } from '@reeldemo/core';
-import { StubLicenseGate, serializeProject, type Project } from '@reeldemo/core';
+import { StubLicenseGate, uint8ArrayToBase64, type Project } from '@reeldemo/core';
 import type { ExportWavResult } from '@reeldemo/python-engine';
 import type { PythonEngineSidecar } from '@reeldemo/python-engine';
 import { StubPythonEngineSidecar } from '@reeldemo/python-engine';
 
-import type { AiDiff } from './ai-diff.js';
+import { buildAiDiffAudibleProject, type AiDiff } from './ai-diff.js';
+import { projectForPlayback } from './playback-project.js';
+import { StubRenderEngine } from './stub-render-engine.js';
 import { createActivityEntry, type ActivityEntry } from './activity.js';
 import type { BusConfig } from './config.js';
 import { DEFAULT_BUS_CONFIG } from './config.js';
@@ -36,18 +39,25 @@ export interface DawSessionOptions {
   config?: BusConfig;
   license?: LicenseGate;
   pythonEngine?: PythonEngineSidecar;
+  renderEngine?: ProjectRenderEngine;
 }
 
 export class DawSession {
   private readonly state: CommandBusState;
   readonly license: LicenseGate;
   readonly pythonEngine: PythonEngineSidecar;
+  readonly renderEngine: ProjectRenderEngine;
 
   constructor(initial?: Project, options: DawSessionOptions = {}) {
     this.license = options.license ?? new StubLicenseGate();
     this.pythonEngine = options.pythonEngine ?? new StubPythonEngineSidecar();
+    this.renderEngine = options.renderEngine ?? new StubRenderEngine();
     const config = { ...DEFAULT_BUS_CONFIG, ...options.config };
     this.state = createCommandBus(initial, config);
+  }
+
+  getPlaybackProject(): Project {
+    return projectForPlayback(this.getProject(), this.getPendingAiDiff());
   }
 
   getConfig(): BusConfig {
@@ -182,19 +192,62 @@ export class DawSession {
     return startAiGeneration(this, prompt, actor, options);
   }
 
-  async exportProject(): Promise<ExportWavResult & { data: string }> {
+  async exportProject(options?: {
+    bitDepth?: WavBitDepth;
+  }): Promise<ExportWavResult & { data: string }> {
     this.assertExportAllowed();
-    const json = serializeProject(this.getProject());
-    const result = await this.pythonEngine.exportWav(json);
-    if (!result.data) throw new Error('Export produced no data');
+    const project = this.getProject();
+    const rendered = await exportWav(this.renderEngine, project, {
+      bitDepth: options?.bitDepth ?? 16,
+    });
+    const stubLabel = rendered.stub ? 'stub' : 'native engine';
+    const data = uint8ArrayToBase64(rendered.wav);
     this.state.activity.push(
       createActivityEntry(
         { kind: 'user', id: 'user', displayName: 'You' },
         'export_project',
-        `exported WAV (${result.byteLength} bytes, stub)`,
+        `exported WAV (${rendered.wav.byteLength} bytes, ${stubLabel})`,
       ),
     );
-    return { ...result, data: result.data };
+    return {
+      format: 'wav',
+      byteLength: rendered.wav.byteLength,
+      stub: rendered.stub,
+      message: rendered.stub
+        ? 'Stub WAV fallback (no native engine binary).'
+        : 'WAV rendered via native engine.',
+      sampleRate: rendered.sampleRate,
+      bitDepth: rendered.bitDepth,
+      data,
+    };
+  }
+
+  async renderPlaybackBuffer(options?: {
+    aiDiffIncludeExisting?: boolean;
+  }): Promise<{
+    render: import('@reeldemo/audio').RenderResult;
+    stub: boolean;
+  }> {
+    let project: Project;
+    if (options && 'aiDiffIncludeExisting' in options) {
+      const diff = this.getPendingAiDiff();
+      if (!diff) {
+        throw new Error('No pending AI Diff to preview');
+      }
+      project = buildAiDiffAudibleProject(diff, options.aiDiffIncludeExisting ?? true);
+    } else {
+      project = this.getPlaybackProject();
+    }
+    const render = await this.renderEngine.renderProjectOffline(project, 'int16');
+    return { render, stub: this.renderEngine.isStubRender() };
+  }
+
+  async connectRenderEngine(): Promise<void> {
+    await this.renderEngine.connect();
+  }
+
+  async disconnectRenderEngine(): Promise<void> {
+    await this.renderEngine.disconnect();
   }
 
   private assertExportAllowed(): void {

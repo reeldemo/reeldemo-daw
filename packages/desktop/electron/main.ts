@@ -4,6 +4,7 @@ import path from 'node:path';
 import { DawSession } from '@reeldemo/commands';
 import { startMcpStdio } from '@reeldemo/mcp';
 
+import { createNativeRenderEngine } from './engine-host.js';
 import { registerIpcHandlers } from './ipc-handlers';
 
 const isDev = !app.isPackaged;
@@ -46,12 +47,20 @@ async function createWindow(session: DawSession): Promise<void> {
   });
 }
 
+async function createDesktopSession(): Promise<DawSession> {
+  const renderEngine = createNativeRenderEngine();
+  const session = new DawSession(undefined, { renderEngine });
+  await session.connectRenderEngine();
+  return session;
+}
+
 app.whenReady().then(async () => {
-  const session = new DawSession();
   if (runMcp) {
+    const session = await createDesktopSession();
     await startMcpStdio(session);
     return;
   }
+  const session = await createDesktopSession();
   await createWindow(session);
 });
 
@@ -61,6 +70,6 @@ app.on('window-all-closed', () => {
 
 app.on('activate', () => {
   if (mainWindow === null && !runMcp) {
-    void createWindow(new DawSession());
+    void createDesktopSession().then((session) => createWindow(session));
   }
 });

@@ -29,4 +29,6 @@ export interface ProjectRenderEngine extends AudioEngine {
     project: Project,
     format?: RenderBufferFormat,
   ): Promise<RenderResult>;
+  /** True when the offline path uses the TS stub instead of a native binary. */
+  isStubRender(): boolean;
 }

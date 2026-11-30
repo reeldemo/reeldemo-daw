@@ -23,5 +23,6 @@ describe('export_project', () => {
     expect(result.format).toBe('wav');
     expect(result.byteLength).toBeGreaterThan(44);
     expect(result.data).toBeTruthy();
+    expect(result.stub).toBe(true);
   });
 });

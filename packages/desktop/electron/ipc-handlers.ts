@@ -1,9 +1,11 @@
 import { writeFile } from 'node:fs/promises';
 
-import { dialog, ipcMain } from 'electron';
+import { renderResultToPcmPayload } from '@reeldemo/audio';
 import type { Command } from '@reeldemo/commands';
 import { DawSession } from '@reeldemo/commands';
+import type { RenderPlaybackBufferOptions } from '@reeldemo/ipc';
 import { IPC_CHANNELS } from '@reeldemo/ipc';
+import { dialog, ipcMain } from 'electron';
 
 const AI_ACTOR = {
   kind: 'ai' as const,
@@ -79,7 +81,10 @@ export function registerIpcHandlers(session: DawSession): void {
   ipcMain.handle(IPC_CHANNELS.createJob, (_e, kind: string) => session.createJob(kind));
   ipcMain.handle(IPC_CHANNELS.getJob, (_e, id: string) => session.getJob(id));
   ipcMain.handle(IPC_CHANNELS.cancelJob, (_e, id: string) => session.cancelJob(id));
-  ipcMain.handle(IPC_CHANNELS.exportProject, () => session.exportProject());
+
+  ipcMain.handle(IPC_CHANNELS.exportProject, (_e, options?: { bitDepth?: 16 | 24 }) =>
+    session.exportProject(options),
+  );
 
   ipcMain.handle(
     IPC_CHANNELS.saveMixdown,
@@ -97,4 +102,26 @@ export function registerIpcHandlers(session: DawSession): void {
       return { saved: true, filePath: result.filePath, fileName };
     },
   );
+
+  ipcMain.handle(
+    IPC_CHANNELS.renderPlaybackBuffer,
+    async (_e, options?: RenderPlaybackBufferOptions) => {
+      const { render, stub } = await session.renderPlaybackBuffer(options);
+      const payload = renderResultToPcmPayload(render);
+      return {
+        sampleRate: payload.sampleRate,
+        channels: payload.channels,
+        frameLength: payload.frameLength,
+        pcm: Buffer.from(payload.pcm),
+        stub,
+        engineAvailable: !session.renderEngine.isStubRender(),
+      };
+    },
+  );
+
+  ipcMain.handle(IPC_CHANNELS.getRenderEngineInfo, () => ({
+    engineAvailable: !session.renderEngine.isStubRender(),
+    stub: session.renderEngine.isStubRender(),
+    kind: session.renderEngine.kind,
+  }));
 }

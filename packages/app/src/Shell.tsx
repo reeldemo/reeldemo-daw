@@ -82,6 +82,12 @@ export function Shell() {
         modeRung={session.modeRung}
         onModeChange={session.setModeRung}
         onPlay={() => void session.playPreview()}
+        onStop={() => void session.stopPreview()}
+        loop={session.playback?.loop ?? false}
+        onToggleLoop={() => session.playback?.toggleLoop()}
+        isPlaying={session.playback?.isPlaying ?? false}
+        isRendering={session.playback?.isRendering ?? false}
+        previewEngineLabel={session.webPlaybackLabel}
         aiSidebarOpen={aiSidebarOpen}
         onToggleAiSidebar={() => setAiSidebarOpen((v) => !v)}
         onAbout={() => setAboutOpen(true)}
