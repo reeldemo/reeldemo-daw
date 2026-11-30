@@ -32,7 +32,7 @@ describe('real MiniMax fixtures', () => {
 
   it('passes compact fixture end-to-end to write_notes', () => {
     const compact = readFileSync(
-      join(dirname(fileURLToPath(import.meta.url)), 'test/fixtures/compact-warm-bass-soft-beat.json'),
+      join(dirname(fileURLToPath(import.meta.url)), '..', 'test', 'fixtures', 'compact-warm-bass-soft-beat.json'),
       'utf8',
     );
     const sketch = sketchResultSchema.parse(parseAndNormalizeSketchCompletion(compact));
