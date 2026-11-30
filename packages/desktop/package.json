@@ -1,0 +1,62 @@
+{
+  "name": "@reeldemo/desktop",
+  "version": "0.0.1",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "Reeldemo DAW — Electron shell (desktop-first)",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "build:electron": "tsc -p tsconfig.electron.json",
+    "build": "pnpm run build:electron",
+    "dev": "pnpm run build:electron && electron .",
+    "typecheck": "tsc -p tsconfig.electron.json --noEmit",
+    "dist:linux": "electron-builder --linux dir",
+    "dist:mac": "electron-builder --mac dmg --arm64"
+  },
+  "dependencies": {
+    "@reeldemo/app": "workspace:*",
+    "@reeldemo/commands": "workspace:*",
+    "@reeldemo/core": "workspace:*",
+    "@reeldemo/ipc": "workspace:*",
+    "@reeldemo/mcp": "workspace:*",
+    "@reeldemo/python-engine": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.1",
+    "electron": "^34.0.0",
+    "electron-builder": "^25.1.8",
+    "typescript": "^5.7.2"
+  },
+  "build": {
+    "appId": "com.reeldemo.daw",
+    "productName": "Reeldemo DAW",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist-electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../app/dist",
+        "to": "renderer",
+        "filter": ["**/*"]
+      }
+    ],
+    "linux": {
+      "target": ["dir"],
+      "category": "Audio"
+    },
+    "mac": {
+      "identity": null,
+      "category": "public.app-category.music",
+      "target": ["dmg"],
+      "artifactName": "Reeldemo-DAW-${version}-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "Reeldemo DAW"
+    },
+    "publish": null
+  }
+}

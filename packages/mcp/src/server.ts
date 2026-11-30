@@ -1,0 +1,103 @@
+import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import {
+  CallToolRequestSchema,
+  ListToolsRequestSchema,
+} from '@modelcontextprotocol/sdk/types.js';
+import type { Command } from '@reeldemo/commands';
+import { DawSession, isCommandName } from '@reeldemo/commands';
+
+import { JOB_TOOLS, listMcpToolDefs } from './tool-defs.js';
+
+export function createMcpServer(session: DawSession): Server {
+  const tools = [...listMcpToolDefs(), ...JOB_TOOLS];
+  const server = new Server(
+    { name: 'reeldemo-daw', version: '0.0.1' },
+    { capabilities: { tools: {} } },
+  );
+
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({
+    tools: tools.map((t) => ({
+      name: t.name,
+      description: t.description,
+      inputSchema: t.inputSchema,
+    })),
+  }));
+
+  server.setRequestHandler(CallToolRequestSchema, async (request) => {
+    const name = request.params.name;
+    const args = (request.params.arguments ?? {}) as Record<string, unknown>;
+    const agentId = typeof args.agent_id === 'string' ? args.agent_id : 'mcp-agent';
+
+    if (name === 'get_job') {
+      const job = session.getJob(String(args.job_id));
+      return {
+        content: [{ type: 'text', text: JSON.stringify(job ?? { error: 'not_found' }) }],
+      };
+    }
+    if (name === 'cancel_job') {
+      const job = session.cancelJob(String(args.job_id));
+      return {
+        content: [{ type: 'text', text: JSON.stringify(job ?? { error: 'not_found' }) }],
+      };
+    }
+
+    if (!isCommandName(name)) {
+      return {
+        content: [{ type: 'text', text: JSON.stringify({ error: 'unknown_tool' }) }],
+        isError: true,
+      };
+    }
+
+    const actor = {
+      kind: 'agent' as const,
+      id: agentId,
+      displayName: agentId,
+    };
+    const cmd = {
+      type: name,
+      actor,
+      payload: stripMetaArgs(args),
+    } as unknown as Command;
+
+    try {
+      session.dispatchBatch([cmd]);
+      const project = session.getProject();
+      const pending = session.getPendingAiDiff();
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({
+              ok: true,
+              projectName: project.name,
+              trackCount: project.tracks.length,
+              pendingAiDiff: pending?.id ?? null,
+            }),
+          },
+        ],
+      };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return {
+        content: [{ type: 'text', text: JSON.stringify({ error: message }) }],
+        isError: true,
+      };
+    }
+  });
+
+  return server;
+}
+
+function stripMetaArgs(args: Record<string, unknown>): Record<string, unknown> {
+  const { agent_id: _agentId, ...rest } = args;
+  void _agentId;
+  return rest;
+}
+
+export async function startMcpStdio(session: DawSession): Promise<Server> {
+  const server = createMcpServer(session);
+  const transport = new StdioServerTransport();
+  await server.connect(transport);
+  return server;
+}

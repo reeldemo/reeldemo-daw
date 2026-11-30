@@ -1,0 +1,48 @@
+import type { AiDiff, ActivityEntry, BusConfig, Command } from '@reeldemo/commands';
+import type { LicenseGateSnapshot, Project } from '@reeldemo/core';
+import type { PythonEngineHealth } from '@reeldemo/python-engine';
+import type { JobRecord } from '@reeldemo/commands';
+
+export const IPC_CHANNELS = {
+  getProject: 'daw:getProject',
+  dispatch: 'daw:dispatch',
+  dispatchBatch: 'daw:dispatchBatch',
+  undo: 'daw:undo',
+  redo: 'daw:redo',
+  getPendingAiDiff: 'daw:getPendingAiDiff',
+  acceptAiDiff: 'daw:acceptAiDiff',
+  rejectAiDiff: 'daw:rejectAiDiff',
+  getActivity: 'daw:getActivity',
+  runStubAiGeneration: 'daw:runStubAiGeneration',
+  getConfig: 'daw:getConfig',
+  setAiApplyMode: 'daw:setAiApplyMode',
+  getLicense: 'daw:getLicense',
+  getPythonHealth: 'daw:getPythonHealth',
+  createJob: 'daw:createJob',
+  getJob: 'daw:getJob',
+  cancelJob: 'daw:cancelJob',
+} as const;
+
+export interface IpcApi {
+  getProject(): Promise<Project>;
+  dispatch(cmd: Command): Promise<{ project: Project; pendingAiDiff: AiDiff | null }>;
+  dispatchBatch(commands: Command[]): Promise<{ project: Project; pendingAiDiff: AiDiff | null }>;
+  undo(): Promise<Project | null>;
+  redo(): Promise<Project | null>;
+  getPendingAiDiff(): Promise<AiDiff | null>;
+  acceptAiDiff(): Promise<Project | null>;
+  rejectAiDiff(): Promise<Project | null>;
+  getActivity(): Promise<ActivityEntry[]>;
+  runStubAiGeneration(prompt: string): Promise<{
+    project: Project;
+    pendingAiDiff: AiDiff | null;
+    blocked: boolean;
+  }>;
+  getConfig(): Promise<BusConfig>;
+  setAiApplyMode(mode: BusConfig['aiApplyMode']): Promise<void>;
+  getLicense(): Promise<LicenseGateSnapshot & { canUseAiGeneration: boolean; canExport: boolean }>;
+  getPythonHealth(): Promise<PythonEngineHealth>;
+  createJob(kind: string): Promise<JobRecord>;
+  getJob(id: string): Promise<JobRecord | undefined>;
+  cancelJob(id: string): Promise<JobRecord | undefined>;
+}

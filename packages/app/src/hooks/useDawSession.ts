@@ -1,0 +1,123 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+import { WebAudioPreviewEngine } from '@reeldemo/audio';
+import type { ActivityEntry, AiDiff, BusConfig } from '@reeldemo/commands';
+import type { Project } from '@reeldemo/core';
+
+import { getDawBridge, type DawBridge } from '../bridge.js';
+
+export type ModeRung = 'sketch' | 'beat' | 'arrange' | 'produce';
+
+export interface LicenseUi {
+  trialEndsAt: string;
+  canUseAiGeneration: boolean;
+  canExport: boolean;
+  trialDaysRemaining: number;
+}
+
+export function useDawSession() {
+  const bridge = useMemo(() => getDawBridge(), []);
+  const [project, setProject] = useState<Project | null>(null);
+  const [pendingAiDiff, setPendingAiDiff] = useState<AiDiff | null>(null);
+  const [activity, setActivity] = useState<ActivityEntry[]>([]);
+  const [license, setLicense] = useState<LicenseUi | null>(null);
+  const [config, setConfig] = useState<BusConfig | null>(null);
+  const [status, setStatus] = useState('');
+  const [modeRung, setModeRung] = useState<ModeRung>('arrange');
+
+  const refresh = useCallback(async () => {
+    const [p, diff, act, lic, cfg] = await Promise.all([
+      bridge.getProject(),
+      bridge.getPendingAiDiff(),
+      bridge.getActivity(),
+      bridge.getLicense(),
+      bridge.getConfig(),
+    ]);
+    setProject(p);
+    setPendingAiDiff(diff);
+    setActivity(act);
+    setConfig(cfg);
+    const ends = new Date(lic.trialEndsAt);
+    const days = Math.max(0, Math.ceil((ends.getTime() - Date.now()) / (24 * 60 * 60 * 1000)));
+    setLicense({
+      trialEndsAt: lic.trialEndsAt,
+      canUseAiGeneration: lic.canUseAiGeneration,
+      canExport: lic.canExport,
+      trialDaysRemaining: days,
+    });
+  }, [bridge]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const runAiGeneration = useCallback(
+    async (prompt: string) => {
+      if (!license?.canUseAiGeneration) {
+        setStatus('AI generation is locked after trial.');
+        return;
+      }
+      setStatus('AI is composing editable clips…');
+      const res = await bridge.runStubAiGeneration(prompt);
+      await refresh();
+      setStatus(
+        res.pendingAiDiff
+          ? 'Review AI Diff — Accept all, review each item, or discard.'
+          : 'AI changes applied.',
+      );
+    },
+    [bridge, license?.canUseAiGeneration, refresh],
+  );
+
+  const acceptAiDiff = useCallback(async () => {
+    await bridge.acceptAiDiff();
+    await refresh();
+    setStatus('Accepted all AI Diff changes.');
+  }, [bridge, refresh]);
+
+  const rejectAiDiff = useCallback(async () => {
+    await bridge.rejectAiDiff();
+    await refresh();
+    setStatus('Discarded AI proposal.');
+  }, [bridge, refresh]);
+
+  const setDirectApply = useCallback(
+    async (enabled: boolean) => {
+      await bridge.setAiApplyMode(enabled ? 'direct' : 'ai-diff');
+      await refresh();
+    },
+    [bridge, refresh],
+  );
+
+  const playPreview = useCallback(async () => {
+    if (!project) return;
+    const engine = new WebAudioPreviewEngine();
+    await engine.playProject(project);
+    setStatus('Playing Web Audio preview.');
+  }, [project]);
+
+  const undoLast = useCallback(async () => {
+    await bridge.undo();
+    await refresh();
+  }, [bridge, refresh]);
+
+  return {
+    bridge: bridge as DawBridge,
+    project,
+    pendingAiDiff,
+    activity,
+    license,
+    config,
+    status,
+    setStatus,
+    modeRung,
+    setModeRung,
+    refresh,
+    runAiGeneration,
+    acceptAiDiff,
+    rejectAiDiff,
+    setDirectApply,
+    playPreview,
+    undoLast,
+  };
+}

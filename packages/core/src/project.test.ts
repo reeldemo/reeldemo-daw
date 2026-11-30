@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  addClip,
+  addTrack,
+  createEmptyProject,
+  parseProject,
+  serializeProject,
+  writeNotes,
+} from './project.js';
+
+describe('project model', () => {
+  it('serialises with schema version', () => {
+    const p = createEmptyProject('Test');
+    const track = addTrack(p, {
+      id: 't1',
+      name: 'Drums',
+      color: '#000',
+      muted: false,
+      solo: false,
+      volume: 1,
+    });
+    addClip(p, {
+      id: 'c1',
+      name: 'Clip',
+      kind: 'midi',
+      trackId: track.id,
+      startBeat: 0,
+      lengthBeats: 4,
+      notes: [],
+    });
+    const json = serializeProject(p);
+    const round = parseProject(json);
+    expect(round.schemaVersion).toBe(1);
+    expect(round.tracks).toHaveLength(1);
+    expect(round.clips.c1?.name).toBe('Clip');
+  });
+
+  it('writes MIDI notes to a clip', () => {
+    const p = createEmptyProject();
+    const track = addTrack(p, {
+      id: 't1',
+      name: 'Bass',
+      color: '#fff',
+      muted: false,
+      solo: false,
+      volume: 1,
+    });
+    addClip(p, {
+      id: 'c1',
+      name: 'Bass',
+      kind: 'midi',
+      trackId: track.id,
+      startBeat: 0,
+      lengthBeats: 4,
+      notes: [],
+    });
+    writeNotes(p, 'c1', [
+      { id: 'n1', pitch: 36, startBeat: 0, durationBeats: 1, velocity: 100 },
+    ]);
+    expect(p.clips.c1?.notes).toHaveLength(1);
+  });
+});

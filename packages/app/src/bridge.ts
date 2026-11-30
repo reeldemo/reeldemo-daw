@@ -1,0 +1,89 @@
+import { DawSession } from '@reeldemo/commands';
+import type { AiDiff, ActivityEntry, BusConfig, Command, JobRecord } from '@reeldemo/commands';
+import type { LicenseGateSnapshot, Project } from '@reeldemo/core';
+import { StubLicenseGate } from '@reeldemo/core';
+import type { IpcApi } from '@reeldemo/ipc';
+import type { PythonEngineHealth } from '@reeldemo/python-engine';
+
+declare global {
+  interface Window {
+    reeldemoDaw?: IpcApi & { isElectron: true };
+  }
+}
+
+export type DawBridge = IpcApi & {
+  isElectron: boolean;
+};
+
+const AI_ACTOR = {
+  kind: 'ai' as const,
+  id: 'reeldemo-ai',
+  displayName: 'AI',
+};
+
+let browserSession: DawSession | null = null;
+
+function getBrowserSession(): DawSession {
+  if (!browserSession) {
+    browserSession = new DawSession(undefined, { license: new StubLicenseGate() });
+  }
+  return browserSession;
+}
+
+function wrapSession(session: DawSession, isElectron: boolean): DawBridge {
+  return {
+    isElectron,
+    getProject: () => Promise.resolve(session.getProject()),
+    dispatch: async (cmd) => {
+      session.dispatch(cmd);
+      return {
+        project: session.getProject(),
+        pendingAiDiff: session.getPendingAiDiff(),
+      };
+    },
+    dispatchBatch: async (commands) => {
+      session.dispatchBatch(commands);
+      return {
+        project: session.getProject(),
+        pendingAiDiff: session.getPendingAiDiff(),
+      };
+    },
+    undo: () => Promise.resolve(session.undo()),
+    redo: () => Promise.resolve(session.redo()),
+    getPendingAiDiff: () => Promise.resolve(session.getPendingAiDiff()),
+    acceptAiDiff: () => Promise.resolve(session.acceptAiDiff()),
+    rejectAiDiff: () => Promise.resolve(session.rejectAiDiff()),
+    getActivity: () => Promise.resolve(session.getActivity()),
+    runStubAiGeneration: async (prompt) => {
+      const result = session.runStubAiGeneration(prompt, AI_ACTOR);
+      return {
+        project: session.getProject(),
+        pendingAiDiff: session.getPendingAiDiff(),
+        blocked: result.blocked ?? false,
+      };
+    },
+    getConfig: () => Promise.resolve(session.getConfig()),
+    setAiApplyMode: async (mode) => {
+      session.setAiApplyMode(mode);
+    },
+    getLicense: () =>
+      Promise.resolve({
+        ...session.license.snapshot(),
+        canUseAiGeneration: session.license.canUseAiGeneration(),
+        canExport: session.license.canExport(),
+      }),
+    getPythonHealth: () => session.pythonEngine.getHealth(),
+    createJob: (kind) => Promise.resolve(session.createJob(kind)),
+    getJob: (id) => Promise.resolve(session.getJob(id)),
+    cancelJob: (id) => Promise.resolve(session.cancelJob(id)),
+  };
+}
+
+export function getDawBridge(): DawBridge {
+  if (window.reeldemoDaw) {
+    return { ...window.reeldemoDaw, isElectron: true };
+  }
+  return wrapSession(getBrowserSession(), false);
+}
+
+export type { Project, AiDiff, ActivityEntry, BusConfig, Command, JobRecord, PythonEngineHealth, LicenseGateSnapshot };

@@ -1,0 +1,28 @@
+import { contextBridge, ipcRenderer } from 'electron';
+import type { IpcApi } from '@reeldemo/ipc';
+import { IPC_CHANNELS } from '@reeldemo/ipc';
+
+const api: IpcApi = {
+  getProject: () => ipcRenderer.invoke(IPC_CHANNELS.getProject),
+  dispatch: (cmd) => ipcRenderer.invoke(IPC_CHANNELS.dispatch, cmd),
+  dispatchBatch: (commands) => ipcRenderer.invoke(IPC_CHANNELS.dispatchBatch, commands),
+  undo: () => ipcRenderer.invoke(IPC_CHANNELS.undo),
+  redo: () => ipcRenderer.invoke(IPC_CHANNELS.redo),
+  getPendingAiDiff: () => ipcRenderer.invoke(IPC_CHANNELS.getPendingAiDiff),
+  acceptAiDiff: () => ipcRenderer.invoke(IPC_CHANNELS.acceptAiDiff),
+  rejectAiDiff: () => ipcRenderer.invoke(IPC_CHANNELS.rejectAiDiff),
+  getActivity: () => ipcRenderer.invoke(IPC_CHANNELS.getActivity),
+  runStubAiGeneration: (prompt) => ipcRenderer.invoke(IPC_CHANNELS.runStubAiGeneration, prompt),
+  getConfig: () => ipcRenderer.invoke(IPC_CHANNELS.getConfig),
+  setAiApplyMode: (mode) => ipcRenderer.invoke(IPC_CHANNELS.setAiApplyMode, mode),
+  getLicense: () => ipcRenderer.invoke(IPC_CHANNELS.getLicense),
+  getPythonHealth: () => ipcRenderer.invoke(IPC_CHANNELS.getPythonHealth),
+  createJob: (kind) => ipcRenderer.invoke(IPC_CHANNELS.createJob, kind),
+  getJob: (id) => ipcRenderer.invoke(IPC_CHANNELS.getJob, id),
+  cancelJob: (id) => ipcRenderer.invoke(IPC_CHANNELS.cancelJob, id),
+};
+
+contextBridge.exposeInMainWorld('reeldemoDaw', {
+  ...api,
+  isElectron: true as const,
+});

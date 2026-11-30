@@ -1,0 +1,135 @@
+import type { CommandName } from '@reeldemo/commands';
+import { COMMAND_NAMES } from '@reeldemo/commands';
+
+export interface McpToolDef {
+  name: string;
+  description: string;
+  command: CommandName;
+  inputSchema: {
+    type: 'object';
+    properties: Record<string, unknown>;
+    required?: string[];
+  };
+}
+
+const SCHEMAS: Record<CommandName, McpToolDef['inputSchema']> = {
+  create_project: {
+    type: 'object',
+    properties: { name: { type: 'string' } },
+    required: ['name'],
+  },
+  create_track: {
+    type: 'object',
+    properties: {
+      name: { type: 'string' },
+      trackId: { type: 'string' },
+      color: { type: 'string' },
+    },
+    required: ['name'],
+  },
+  delete_track: {
+    type: 'object',
+    properties: { trackId: { type: 'string' } },
+    required: ['trackId'],
+  },
+  add_clip: {
+    type: 'object',
+    properties: {
+      trackId: { type: 'string' },
+      name: { type: 'string' },
+      clipId: { type: 'string' },
+      kind: { type: 'string', enum: ['midi', 'audio'] },
+      startBeat: { type: 'number' },
+      lengthBeats: { type: 'number' },
+    },
+    required: ['trackId', 'name', 'startBeat', 'lengthBeats'],
+  },
+  delete_clip: {
+    type: 'object',
+    properties: { clipId: { type: 'string' } },
+    required: ['clipId'],
+  },
+  write_notes: {
+    type: 'object',
+    properties: {
+      clipId: { type: 'string' },
+      mode: { type: 'string', enum: ['replace', 'append'] },
+      notes: { type: 'array', items: { type: 'object' } },
+    },
+    required: ['clipId', 'notes'],
+  },
+  set_tempo: {
+    type: 'object',
+    properties: { tempo: { type: 'number' } },
+    required: ['tempo'],
+  },
+  set_time_signature: {
+    type: 'object',
+    properties: {
+      numerator: { type: 'number' },
+      denominator: { type: 'number' },
+    },
+    required: ['numerator', 'denominator'],
+  },
+  set_track_mute: {
+    type: 'object',
+    properties: { trackId: { type: 'string' }, muted: { type: 'boolean' } },
+    required: ['trackId', 'muted'],
+  },
+  set_track_volume: {
+    type: 'object',
+    properties: { trackId: { type: 'string' }, volume: { type: 'number' } },
+    required: ['trackId', 'volume'],
+  },
+  rename_project: {
+    type: 'object',
+    properties: { name: { type: 'string' } },
+    required: ['name'],
+  },
+};
+
+const DESCRIPTIONS: Record<CommandName, string> = {
+  create_project: 'Create a new empty project document.',
+  create_track: 'Add an arrangement track.',
+  delete_track: 'Remove a track and its clips.',
+  add_clip: 'Place a clip on a track.',
+  delete_clip: 'Remove a clip.',
+  write_notes: 'Write MIDI notes to a clip (batch).',
+  set_tempo: 'Set project tempo in BPM.',
+  set_time_signature: 'Set project time signature.',
+  set_track_mute: 'Mute or unmute a track.',
+  set_track_volume: 'Set track volume 0–1.',
+  rename_project: 'Rename the project.',
+};
+
+export function listMcpToolDefs(): McpToolDef[] {
+  return COMMAND_NAMES.map((command) => ({
+    name: command,
+    command,
+    description: DESCRIPTIONS[command],
+    inputSchema: SCHEMAS[command],
+  }));
+}
+
+export const JOB_TOOLS: McpToolDef[] = [
+  {
+    name: 'get_job',
+    command: 'create_track',
+    description: 'Get long-running job status by job_id (stub).',
+    inputSchema: {
+      type: 'object',
+      properties: { job_id: { type: 'string' } },
+      required: ['job_id'],
+    },
+  },
+  {
+    name: 'cancel_job',
+    command: 'create_track',
+    description: 'Cancel a long-running job by job_id (stub).',
+    inputSchema: {
+      type: 'object',
+      properties: { job_id: { type: 'string' } },
+      required: ['job_id'],
+    },
+  },
+];
