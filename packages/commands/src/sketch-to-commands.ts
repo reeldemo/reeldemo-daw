@@ -85,9 +85,9 @@ export function sketchToCommandBatch(sketch: SketchResult, actor: Actor, context
     }
   }
 
-  if (sketch.summary) {
-    const title = sketch.summary.slice(0, 48);
-    commands.push({ type: 'rename_project', actor, payload: { name: title } });
+  const title = sketch.summary?.trim();
+  if (title) {
+    commands.push({ type: 'rename_project', actor, payload: { name: title.slice(0, 48) } });
   }
 
   return commands;

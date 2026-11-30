@@ -5,23 +5,37 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import {
+  flattenNestedSketchPayload,
   normalizeSymbolicSketchPayload,
   parseAndNormalizeSketchCompletion,
   parseSketchModelContent,
 } from './normalize-sketch-json.js';
 import { sketchResultSchema } from './sketch-schema.js';
+import { validateSketchMusicalContent } from './sketch-content-validation.js';
 
-const fixture = JSON.parse(
-  readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'test/fixtures/tribal-sketch.json'), 'utf8'),
+const dir = dirname(fileURLToPath(import.meta.url));
+const fixture = JSON.parse(readFileSync(join(dir, 'test/fixtures/tribal-sketch.json'), 'utf8'));
+const nestedTracks = JSON.parse(
+  readFileSync(join(dir, 'test/fixtures/nested-tracks-sketch.json'), 'utf8'),
 );
 
 describe('normalizeSymbolicSketchPayload', () => {
-  it('accepts top-level array of clips', () => {
+  it('accepts top-level array of clips without a placeholder summary', () => {
     const normalized = normalizeSymbolicSketchPayload(fixture.clips);
     const parsed = sketchResultSchema.parse(normalized);
     expect(parsed.clips).toHaveLength(fixture.clips.length);
-    expect(parsed.tracks).toEqual([]);
-    expect(parsed.summary).toBe('AI sketch');
+    expect(parsed.summary).toBe('');
+    expect(validateSketchMusicalContent(parsed)).toBeNull();
+  });
+
+  it('lifts nested clips and track-level notes from a top-level track array', () => {
+    const normalized = normalizeSymbolicSketchPayload(nestedTracks);
+    const parsed = sketchResultSchema.parse(normalized);
+    expect(parsed.tracks).toHaveLength(2);
+    expect(parsed.clips).toHaveLength(2);
+    expect(parsed.clips.reduce((n, c) => n + c.notes.length, 0)).toBe(4);
+    expect(parsed.summary).toBe('');
+    expect(validateSketchMusicalContent(parsed)).toBeNull();
   });
 
   it('parses fenced JSON and wrapped result object', () => {
@@ -37,6 +51,16 @@ describe('normalizeSymbolicSketchPayload', () => {
   it('unwraps single-element array holding the sketch object', () => {
     const normalized = normalizeSymbolicSketchPayload([fixture]);
     expect(sketchResultSchema.parse(normalized).clips.length).toBeGreaterThan(0);
+  });
+
+  it('rejects zero-note sketches after flatten', () => {
+    const normalized = flattenNestedSketchPayload({
+      summary: '',
+      tracks: [{ id: 't1', name: 'Empty', color: '#000' }],
+      clips: [],
+    });
+    const parsed = sketchResultSchema.parse(normalized);
+    expect(validateSketchMusicalContent(parsed)).toMatch(/at least one MIDI note/);
   });
 
   it('fails cleanly on garbage', () => {

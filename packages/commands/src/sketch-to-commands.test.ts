@@ -1,3 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { normalizeSymbolicSketchPayload, sketchResultSchema } from '@reeldemo/ai-provider';
 import { describe, expect, it } from 'vitest';
 
 import { sketchToCommandBatch } from './sketch-to-commands.js';
@@ -29,5 +34,27 @@ describe('sketchToCommandBatch', () => {
     );
     expect(cmds.some((c) => c.type === 'create_track')).toBe(true);
     expect(cmds.some((c) => c.type === 'write_notes')).toBe(true);
+  });
+
+  it('maps nested track arrays lifted by the normalizer to write_notes commands', () => {
+    const nested = JSON.parse(
+      readFileSync(
+        join(
+          dirname(fileURLToPath(import.meta.url)),
+          '../../ai-provider/src/test/fixtures/nested-tracks-sketch.json',
+        ),
+        'utf8',
+      ),
+    );
+    const sketch = sketchResultSchema.parse(normalizeSymbolicSketchPayload(nested));
+    const cmds = sketchToCommandBatch(sketch, actor);
+    const writeNotes = cmds.filter((c) => c.type === 'write_notes');
+    expect(writeNotes).toHaveLength(2);
+    const noteTotal = writeNotes.reduce((sum, cmd) => {
+      if (cmd.type !== 'write_notes') return sum;
+      return sum + cmd.payload.notes.length;
+    }, 0);
+    expect(noteTotal).toBe(4);
+    expect(cmds.some((c) => c.type === 'rename_project')).toBe(false);
   });
 });

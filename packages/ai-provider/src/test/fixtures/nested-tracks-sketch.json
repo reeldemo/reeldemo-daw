@@ -1,0 +1,33 @@
+[
+  {
+    "id": "trk_bass",
+    "name": "Bass",
+    "type": "bass",
+    "color": "#a1a1aa",
+    "presetId": "bass.basic",
+    "clips": [
+      {
+        "id": "clp_bass",
+        "name": "Bass line",
+        "kind": "midi",
+        "startBeat": 0,
+        "lengthBeats": 16,
+        "notes": [
+          { "pitch": 36, "startBeat": 0, "durationBeats": 2, "velocity": 90 },
+          { "pitch": 43, "startBeat": 2, "durationBeats": 2, "velocity": 88 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "trk_drums",
+    "name": "Drums",
+    "type": "drums",
+    "color": "#3f595b",
+    "presetId": "drums.basic",
+    "notes": [
+      { "pitch": 36, "startBeat": 0, "durationBeats": 0.1, "velocity": 120 },
+      { "pitch": 42, "startBeat": 0.5, "durationBeats": 0.05, "velocity": 90 }
+    ]
+  }
+]
