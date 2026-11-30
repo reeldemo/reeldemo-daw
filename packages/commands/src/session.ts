@@ -1,6 +1,17 @@
 import { exportWav, type ProjectRenderEngine, type WavBitDepth } from '@reeldemo/audio';
+import {
+  exportMixdown,
+  exportStems,
+  type MixdownExportOptions,
+  type StemExportOptions,
+} from '@reeldemo/interop-stems';
 import type { LicenseGate, Project } from '@reeldemo/core';
-import { StubLicenseGate, base64ToUint8Array, cloneProject, uint8ArrayToBase64 } from '@reeldemo/core';
+import {
+  StubLicenseGate,
+  base64ToUint8Array,
+  cloneProject,
+  uint8ArrayToBase64,
+} from '@reeldemo/core';
 import { getInteropRegistry, type ImportReport } from '@reeldemo/interop-core';
 import {
   defaultDawprojectFilename,
@@ -90,7 +101,12 @@ export class DawSession {
 
   dispatch(cmd: Command): void {
     this.assertAiAllowed(cmd);
-    if (cmd.type === 'export_project' || cmd.type === 'export_dawproject') {
+    if (
+      cmd.type === 'export_project' ||
+      cmd.type === 'export_dawproject' ||
+      cmd.type === 'export_stems' ||
+      cmd.type === 'export_mixdown'
+    ) {
       this.assertExportAllowed();
     }
     dispatch(this.state, cmd);
@@ -103,6 +119,12 @@ export class DawSession {
       this.state.activity.push(
         createActivityEntry(cmd.actor, 'export_dawproject', 'export DAWproject'),
       );
+    }
+    if (cmd.type === 'export_stems') {
+      this.state.activity.push(createActivityEntry(cmd.actor, 'export_stems', 'export stems'));
+    }
+    if (cmd.type === 'export_mixdown') {
+      this.state.activity.push(createActivityEntry(cmd.actor, 'export_mixdown', 'export mixdown'));
     }
   }
 
@@ -290,6 +312,77 @@ export class DawSession {
       data,
       report,
       suggestedFilename: defaultDawprojectFilename(project.name),
+    };
+  }
+
+  async exportStems(options?: StemExportOptions): Promise<{
+    files: {
+      fileName: string;
+      mimeType: string;
+      data: string;
+      byteLength: number;
+      trackId: string;
+      trackName: string;
+    }[];
+    stub: boolean;
+    sampleRate: number;
+    frameLength: number;
+    skippedMutedTrackIds: string[];
+    skippedAudioTrackIds: string[];
+    skippedAudioTracks: { trackId: string; trackName: string }[];
+  }> {
+    this.assertExportAllowed();
+    const project = this.getProject();
+    const result = await exportStems(this.renderEngine, project, options ?? {});
+    const stubLabel = result.stub ? 'stub' : 'native engine';
+    this.state.activity.push(
+      createActivityEntry(
+        { kind: 'user', id: 'user', displayName: 'You' },
+        'export_stems',
+        `exported ${result.files.length} stem(s) (${stubLabel})`,
+      ),
+    );
+    return {
+      files: result.files.map((f) => ({
+        ...f,
+        data: uint8ArrayToBase64(f.data),
+      })),
+      stub: result.stub,
+      sampleRate: result.sampleRate,
+      frameLength: result.frameLength,
+      skippedMutedTrackIds: result.skippedMutedTrackIds,
+      skippedAudioTrackIds: result.skippedAudioTrackIds,
+      skippedAudioTracks: result.skippedAudioTracks,
+    };
+  }
+
+  async exportMixdownFile(
+    options?: MixdownExportOptions,
+  ): Promise<{
+    format: 'wav' | 'flac';
+    fileName: string;
+    mimeType: string;
+    data: string;
+    byteLength: number;
+    stub: boolean;
+    sampleRate: number;
+    bitDepth: WavBitDepth;
+    frameLength: number;
+  }> {
+    this.assertExportAllowed();
+    const project = this.getProject();
+    const result = await exportMixdown(this.renderEngine, project, options ?? {});
+    const stubLabel = result.stub ? 'stub' : 'native engine';
+    this.state.activity.push(
+      createActivityEntry(
+        { kind: 'user', id: 'user', displayName: 'You' },
+        'export_mixdown',
+        `exported mixdown ${result.fileName} (${stubLabel})`,
+      ),
+    );
+    return {
+      ...result,
+      data: uint8ArrayToBase64(result.data),
     };
   }
 

@@ -18,6 +18,7 @@ export function Inspector({
   onImportMidi,
   onImportFile,
   onExportDawproject,
+  onExportStems,
   exportStatus,
 }: {
   project: Project;
@@ -31,6 +32,7 @@ export function Inspector({
   onImportMidi: () => void;
   onImportFile?: () => void;
   onExportDawproject: () => void;
+  onExportStems: () => void;
   exportStatus?: string;
 }) {
   return (
@@ -88,8 +90,13 @@ export function Inspector({
         >
           Mixdown (WAV)
         </button>
-        <button type="button" className="btn btn--ghost btn--sm" disabled={!canExport}>
-          Stems
+        <button
+          type="button"
+          className="btn btn--ghost btn--sm"
+          disabled={!canExport}
+          onClick={onExportStems}
+        >
+          Stems…
         </button>
         <button type="button" className="btn btn--ghost btn--sm" onClick={onExportMidi}>
           Export MIDI

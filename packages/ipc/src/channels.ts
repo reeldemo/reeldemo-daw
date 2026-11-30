@@ -40,6 +40,9 @@ export const IPC_CHANNELS = {
   interopImportBytes: 'interop:importBytes',
   interopImportPath: 'interop:importPath',
   interopPickAndExport: 'interop:pickAndExport',
+  exportStems: 'daw:exportStems',
+  exportMixdown: 'daw:exportMixdown',
+  saveStemsBundle: 'daw:saveStemsBundle',
 } as const;
 
 export interface InteropImportResult {
@@ -54,6 +57,43 @@ export interface SaveMixdownResult {
   saved: boolean;
   filePath?: string;
   fileName?: string;
+}
+
+export interface StemFilePayloadIpc {
+  fileName: string;
+  mimeType: string;
+  data: string;
+  byteLength: number;
+  trackId: string;
+  trackName: string;
+}
+
+export interface ExportStemsResult {
+  files: StemFilePayloadIpc[];
+  stub: boolean;
+  sampleRate: number;
+  frameLength: number;
+  skippedMutedTrackIds: string[];
+  skippedAudioTrackIds: string[];
+  skippedAudioTracks: { trackId: string; trackName: string }[];
+}
+
+export interface ExportMixdownResult {
+  format: 'wav' | 'flac';
+  fileName: string;
+  mimeType: string;
+  data: string;
+  byteLength: number;
+  stub: boolean;
+  sampleRate: number;
+  bitDepth: 16 | 24;
+  frameLength: number;
+}
+
+export interface SaveStemsBundleResult {
+  saved: boolean;
+  directory?: string;
+  written: string[];
 }
 
 export interface RenderPlaybackBufferResult {
@@ -157,4 +197,18 @@ export interface IpcApi {
     | { saved: boolean; filePath?: string; fileName?: string }
     | { canceled: true }
   >;
+  exportStems(options?: {
+    format?: 'wav' | 'flac';
+    bitDepth?: 16 | 24;
+    tailSeconds?: number;
+  }): Promise<ExportStemsResult>;
+  exportMixdown(options?: {
+    format?: 'wav' | 'flac';
+    bitDepth?: 16 | 24;
+    tailSeconds?: number;
+  }): Promise<ExportMixdownResult>;
+  saveStemsBundle(payload: {
+    directoryName?: string;
+    files: { fileName: string; dataBase64: string }[];
+  }): Promise<SaveStemsBundleResult>;
 }

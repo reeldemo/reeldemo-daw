@@ -1,4 +1,5 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { basename } from 'node:path';
 
 import { formatImportReportSummary } from '@reeldemo/interop-core';
@@ -280,6 +281,59 @@ export function registerIpcHandlers(session: DawSession): void {
       const exported = session.exportInteropFile(fileName);
       await writeFile(pick.filePath, exported.data);
       return { saved: true, filePath: pick.filePath, fileName };
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.exportStems,
+    (
+      _e,
+      options?: {
+        format?: 'wav' | 'flac';
+        bitDepth?: 16 | 24;
+        tailSeconds?: number;
+      },
+    ) => session.exportStems(options),
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.exportMixdown,
+    (
+      _e,
+      options?: {
+        format?: 'wav' | 'flac';
+        bitDepth?: 16 | 24;
+        tailSeconds?: number;
+      },
+    ) => session.exportMixdownFile(options),
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.saveStemsBundle,
+    async (
+      _e,
+      payload: { directoryName?: string; files: { fileName: string; dataBase64: string }[] },
+    ) => {
+      const pick = await dialog.showOpenDialog({
+        title: 'Choose folder for stems',
+        properties: ['openDirectory', 'createDirectory'],
+      });
+      if (pick.canceled || !pick.filePaths[0]) {
+        return { saved: false, written: [] };
+      }
+      const root = pick.filePaths[0];
+      const folder =
+        payload.directoryName?.trim()
+          ? path.join(root, payload.directoryName.trim())
+          : root;
+      await mkdir(folder, { recursive: true });
+      const written: string[] = [];
+      for (const file of payload.files) {
+        const dest = path.join(folder, file.fileName);
+        await writeFile(dest, Buffer.from(file.dataBase64, 'base64'));
+        written.push(dest);
+      }
+      return { saved: true, directory: folder, written };
     },
   );
 }

@@ -499,6 +499,57 @@ select {
   align-items: center;
 }
 
+.stems-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+}
+
+.stems-dialog {
+  background: var(--rd-surface);
+  border: 1px solid var(--rd-border);
+  border-radius: 10px;
+  padding: 20px;
+  width: min(360px, 92vw);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stems-dialog__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.stems-dialog__field select,
+.stems-dialog__field input {
+  background: var(--rd-surface-2);
+  border: 1px solid var(--rd-border);
+  border-radius: 6px;
+  color: inherit;
+  padding: 6px 8px;
+}
+
+.stems-dialog__check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+}
+
+.stems-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
 .about-dialog {
   position: fixed;
   inset: 0;

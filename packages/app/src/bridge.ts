@@ -164,6 +164,9 @@ function wrapSession(session: DawSession, isElectron: boolean): DawBridge {
       downloadInteropBlob(exported.data, payload.suggestedName);
       return { saved: true, fileName: payload.suggestedName };
     },
+    exportStems: (options) => session.exportStems(options),
+    exportMixdown: (options) => session.exportMixdownFile(options),
+    saveStemsBundle: () => Promise.resolve({ saved: false, written: [] }),
   };
 }
 

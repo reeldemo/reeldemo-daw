@@ -332,6 +332,8 @@ function applyOne(project: Project, cmd: Command): string[] {
     case 'import_midi':
     case 'export_midi':
     case 'export_dawproject':
+    case 'export_stems':
+    case 'export_mixdown':
       return created;
     case 'import_file':
     case 'export_file':

@@ -41,7 +41,9 @@ export type CommandName =
   | 'export_file'
   | 'import_midi'
   | 'export_midi'
-  | 'export_dawproject';
+  | 'export_dawproject'
+  | 'export_stems'
+  | 'export_mixdown';
 
 export interface CommandEnvelope<T extends CommandName = CommandName> {
   type: T;
@@ -260,6 +262,18 @@ export interface ExportDawprojectPayload {
   embedAudio?: boolean;
 }
 
+export interface ExportStemsPayload {
+  format?: 'wav' | 'flac';
+  bitDepth?: 16 | 24;
+  tailSeconds?: number;
+}
+
+export interface ExportMixdownPayload {
+  format?: 'wav' | 'flac';
+  bitDepth?: 16 | 24;
+  tailSeconds?: number;
+}
+
 export interface CommandPayloadMap {
   create_project: CreateProjectPayload;
   create_track: CreateTrackPayload;
@@ -302,6 +316,8 @@ export interface CommandPayloadMap {
   import_midi: ImportMidiPayload;
   export_midi: ExportMidiPayload;
   export_dawproject: ExportDawprojectPayload;
+  export_stems: ExportStemsPayload;
+  export_mixdown: ExportMixdownPayload;
 }
 
 export type Command = {
@@ -351,6 +367,8 @@ export function isCommandName(value: string): value is CommandName {
     'import_midi',
     'export_midi',
     'export_dawproject',
+    'export_stems',
+    'export_mixdown',
   ];
   return names.includes(value as CommandName);
 }
