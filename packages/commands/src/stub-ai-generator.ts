@@ -77,12 +77,12 @@ export function stubAiCommandBatch(prompt: string, actor: Actor): Command[] {
     {
       type: 'create_track',
       actor,
-      payload: { trackId: drumTrackId, name: 'Drums', color: '#3f595b' },
+      payload: { trackId: drumTrackId, name: 'Drums', color: '#3f595b', type: 'drums' },
     },
     {
       type: 'create_track',
       actor,
-      payload: { trackId: bassTrackId, name: 'Bass', color: '#a1a1aa' },
+      payload: { trackId: bassTrackId, name: 'Bass', color: '#a1a1aa', type: 'bass' },
     },
     {
       type: 'add_clip',

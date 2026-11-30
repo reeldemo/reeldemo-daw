@@ -3,7 +3,11 @@ import {
   addTrack,
   createEmptyProject,
   createId,
+  defaultTrackFields,
+  isMidiClip,
   quantizeMidiNotes,
+  setTrackInstrument,
+  setTrackPan,
   assignSessionSlot,
   getSession,
   ensureSessionRows,
@@ -12,7 +16,9 @@ import {
   setTempo,
   stopAllSessionSlots,
   writeNotes,
+  type AudioClip,
   type Clip,
+  type MidiClip,
   type Project,
   type Track,
 } from '@reeldemo/core';
@@ -49,6 +55,7 @@ function applyOne(project: Project, cmd: Command): string[] {
         solo: false,
         volume: 0.8,
         clipIds: [],
+        ...defaultTrackFields(cmd.payload.name, cmd.payload.type),
       };
       addTrack(project, track);
       created.push(trackId);
@@ -59,15 +66,30 @@ function applyOne(project: Project, cmd: Command): string[] {
       return created;
     case 'add_clip': {
       const clipId = cmd.payload.clipId ?? createId('clp');
-      const clip: Clip = {
-        id: clipId,
-        name: cmd.payload.name,
-        kind: cmd.payload.kind ?? 'midi',
-        trackId: cmd.payload.trackId,
-        startBeat: cmd.payload.startBeat,
-        lengthBeats: cmd.payload.lengthBeats,
-        notes: [],
-      };
+      const kind = cmd.payload.kind ?? 'midi';
+      const clip: Clip =
+        kind === 'audio'
+          ? ({
+              id: clipId,
+              name: cmd.payload.name,
+              kind: 'audio',
+              trackId: cmd.payload.trackId,
+              startBeat: cmd.payload.startBeat,
+              lengthBeats: cmd.payload.lengthBeats,
+              sourcePath: '',
+              offsetSamples: 0,
+              lengthSamples: 0,
+              gain: 1,
+            } satisfies AudioClip)
+          : ({
+              id: clipId,
+              name: cmd.payload.name,
+              kind: 'midi',
+              trackId: cmd.payload.trackId,
+              startBeat: cmd.payload.startBeat,
+              lengthBeats: cmd.payload.lengthBeats,
+              notes: [],
+            } satisfies MidiClip);
       addClip(project, clip);
       created.push(clipId);
       return created;
@@ -85,6 +107,7 @@ function applyOne(project: Project, cmd: Command): string[] {
       }));
       const clip = project.clips[cmd.payload.clipId];
       if (!clip) throw new Error(`Clip not found: ${cmd.payload.clipId}`);
+      if (!isMidiClip(clip)) throw new Error('Cannot write MIDI notes to non-MIDI clip');
       if (cmd.payload.mode === 'append') {
         writeNotes(project, cmd.payload.clipId, [...clip.notes, ...notes]);
       } else {
@@ -96,6 +119,7 @@ function applyOne(project: Project, cmd: Command): string[] {
       const noteId = cmd.payload.note.id ?? createId('note');
       const clip = project.clips[cmd.payload.clipId];
       if (!clip) throw new Error(`Clip not found: ${cmd.payload.clipId}`);
+      if (!isMidiClip(clip)) throw new Error('Cannot write MIDI notes to non-MIDI clip');
       const note = {
         id: noteId,
         pitch: cmd.payload.note.pitch,
@@ -110,6 +134,7 @@ function applyOne(project: Project, cmd: Command): string[] {
     case 'update_notes': {
       const clip = project.clips[cmd.payload.clipId];
       if (!clip) throw new Error(`Clip not found: ${cmd.payload.clipId}`);
+      if (!isMidiClip(clip)) throw new Error('Cannot write MIDI notes to non-MIDI clip');
       const patchById = new Map(cmd.payload.updates.map((u) => [u.id, u]));
       const nextNotes = clip.notes.map((n) => {
         const patch = patchById.get(n.id);
@@ -128,6 +153,7 @@ function applyOne(project: Project, cmd: Command): string[] {
     case 'delete_notes': {
       const clip = project.clips[cmd.payload.clipId];
       if (!clip) throw new Error(`Clip not found: ${cmd.payload.clipId}`);
+      if (!isMidiClip(clip)) throw new Error('Cannot write MIDI notes to non-MIDI clip');
       const drop = new Set(cmd.payload.noteIds);
       writeNotes(
         project,
@@ -139,6 +165,7 @@ function applyOne(project: Project, cmd: Command): string[] {
     case 'quantize_clip': {
       const clip = project.clips[cmd.payload.clipId];
       if (!clip) throw new Error(`Clip not found: ${cmd.payload.clipId}`);
+      if (!isMidiClip(clip)) throw new Error('Cannot quantize a non-MIDI clip');
       const quantized = quantizeMidiNotes(clip.notes, cmd.payload.gridBeats);
       writeNotes(project, cmd.payload.clipId, quantized);
       return created;
@@ -167,6 +194,18 @@ function applyOne(project: Project, cmd: Command): string[] {
       project.updatedAt = new Date().toISOString();
       return created;
     }
+    case 'set_track_instrument': {
+      const track = project.tracks.find((t) => t.id === cmd.payload.trackId);
+      if (!track) throw new Error(`Track not found: ${cmd.payload.trackId}`);
+      setTrackInstrument(project, track.id, {
+        presetId: cmd.payload.presetId,
+        params: { ...track.instrument.params, ...cmd.payload.params },
+      });
+      return created;
+    }
+    case 'set_track_pan':
+      setTrackPan(project, cmd.payload.trackId, cmd.payload.pan);
+      return created;
     case 'rename_project':
       project.name = cmd.payload.name;
       project.updatedAt = new Date().toISOString();

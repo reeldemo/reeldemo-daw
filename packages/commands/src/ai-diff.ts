@@ -4,6 +4,7 @@ import {
   cloneProject,
   removeClip,
   removeTrack,
+  isMidiClip,
   writeNotes,
   type Clip,
   type MidiNote,
@@ -99,6 +100,7 @@ export function computeAiDiff(
       if (clipChanged) {
         items.push({ entity: 'clip', kind: 'changed', clipId, before, after });
       }
+      if (!isMidiClip(before) || !isMidiClip(after)) continue;
       const baseNotes = new Map(before.notes.map((n) => [noteKey(n), n]));
       const stagedNotes = new Map(after.notes.map((n) => [noteKey(n), n]));
       for (const [nid, na] of stagedNotes) {
@@ -178,14 +180,18 @@ export function mergeDiffItem(project: Project, item: AiDiffItem): void {
       } else if (item.kind === 'changed' && item.after) {
         const existing = project.clips[item.clipId];
         if (existing) {
-          project.clips[item.clipId] = { ...existing, ...item.after, notes: item.after.notes };
+          if (isMidiClip(existing) && isMidiClip(item.after)) {
+            project.clips[item.clipId] = { ...existing, ...item.after, notes: item.after.notes };
+          } else {
+            project.clips[item.clipId] = { ...existing, ...item.after };
+          }
         }
       }
       break;
     }
     case 'note': {
       const clip = project.clips[item.clipId];
-      if (!clip) return;
+      if (!clip || !isMidiClip(clip)) return;
       let notes = [...clip.notes];
       if (item.kind === 'added' && item.after) {
         notes.push(item.after);

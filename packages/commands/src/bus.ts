@@ -80,6 +80,10 @@ function summarizeCommand(cmd: Command): string {
       return `mute track ${cmd.payload.trackId}=${cmd.payload.muted}`;
     case 'set_track_volume':
       return `volume track ${cmd.payload.trackId}=${cmd.payload.volume}`;
+    case 'set_track_instrument':
+      return `instrument track ${cmd.payload.trackId}=${cmd.payload.presetId}`;
+    case 'set_track_pan':
+      return `pan track ${cmd.payload.trackId}=${cmd.payload.pan}`;
     case 'set_session_slot':
       return `session slot ${cmd.payload.trackId}[${cmd.payload.slotIndex}]`;
     case 'set_session_quantize':
@@ -246,6 +250,8 @@ export const COMMAND_NAMES: CommandName[] = [
   'set_time_signature',
   'set_track_mute',
   'set_track_volume',
+  'set_track_instrument',
+  'set_track_pan',
   'rename_project',
   'set_session_slot',
   'set_session_quantize',
