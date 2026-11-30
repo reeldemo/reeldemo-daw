@@ -4,7 +4,7 @@
  * libflacjs stays external (CJS layout breaks when bundled).
  */
 import * as esbuild from 'esbuild';
-import { readdir, unlink } from 'node:fs/promises';
+import { mkdir, readdir, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,6 +25,8 @@ const bundleWorkspacePlugin = {
     });
   },
 };
+
+await mkdir(outDir, { recursive: true });
 
 const keep = new Set(['main.js', 'main.js.map', 'preload.js', 'preload.js.map']);
 for (const name of await readdir(outDir)) {

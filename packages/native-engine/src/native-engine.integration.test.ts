@@ -72,6 +72,17 @@ function rmsPcm16(samples: Int16Array): number {
   return samples.length === 0 ? 0 : Math.sqrt(sum / samples.length);
 }
 
+function peakPcm16(samples: Int16Array): number {
+  let peak = 0;
+  for (let i = 0; i < samples.length; i++) {
+    peak = Math.max(peak, Math.abs(samples[i]!));
+  }
+  return peak;
+}
+
+/** Engine pin ~−6 dBFS peak headroom (reeldemo-engine PR #3). */
+const ENGINE_HEADROOM_PEAK = Math.floor(32767 * 10 ** (-6 / 20));
+
 describe.runIf(engineBinary.length > 0)('NativeRenderEngine (real li binary)', () => {
   it('renders two projects of equal length with distinct non-silent deterministic PCM', async () => {
     const engine = new NativeRenderEngine({
@@ -111,8 +122,16 @@ describe.runIf(engineBinary.length > 0)('NativeRenderEngine (real li binary)', (
     );
     expect(Buffer.compare(Buffer.from(bytesA), Buffer.from(bytesB))).not.toBe(0);
 
-    expect(rmsPcm16(renderA1.samples as Int16Array)).toBeGreaterThan(10);
-    expect(rmsPcm16(renderB.samples as Int16Array)).toBeGreaterThan(5);
+    const rmsA = rmsPcm16(renderA1.samples as Int16Array);
+    const rmsB = rmsPcm16(renderB.samples as Int16Array);
+    const peakA = peakPcm16(renderA1.samples as Int16Array);
+    const peakB = peakPcm16(renderB.samples as Int16Array);
+    expect(rmsA).toBeGreaterThan(400);
+    expect(rmsB).toBeGreaterThan(400);
+    expect(peakA).toBeGreaterThan(2_000);
+    expect(peakB).toBeGreaterThan(2_000);
+    expect(peakA).toBeLessThanOrEqual(ENGINE_HEADROOM_PEAK + 256);
+    expect(peakB).toBeLessThanOrEqual(ENGINE_HEADROOM_PEAK + 256);
 
     await engine.disconnect();
   }, 180_000);
