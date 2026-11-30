@@ -1,6 +1,4 @@
-import libSamplerate from '@alexanderolsen/libsamplerate-js';
-
-const { ConverterType, create } = libSamplerate;
+import { ConverterType, create } from './libsamplerate-module.js';
 
 import { deinterleave, interleavePlanar } from './pcm.js';
 import type { PlanarPcm } from './pcm.js';
