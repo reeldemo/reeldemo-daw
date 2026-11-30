@@ -170,6 +170,7 @@ export function Shell() {
           onExportMidi={() => void session.exportMidi()}
           onImportMidi={() => void session.pickAndImportMidi()}
           onImportFile={() => void session.pickAndImportFile()}
+          onExportDawproject={() => void session.exportDawproject()}
           exportStatus={session.exportStatus}
         />
         <AiSidebar

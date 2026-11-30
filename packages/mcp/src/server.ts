@@ -228,6 +228,24 @@ export function createMcpServer(session: DawSession): Server {
           ],
         };
       }
+      if (name === 'export_dawproject') {
+        const embedAudio = args.embedAudio === true;
+        const result = await session.exportDawproject({ embedAudio });
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                ok: true,
+                format: result.format,
+                byteLength: result.byteLength,
+                suggestedFilename: result.suggestedFilename,
+                report: result.report,
+              }),
+            },
+          ],
+        };
+      }
       session.dispatchBatch([cmd]);
       const project = session.getProject();
       const pending = session.getPendingAiDiff();

@@ -1,6 +1,13 @@
 import { exportWav, type ProjectRenderEngine, type WavBitDepth } from '@reeldemo/audio';
 import type { LicenseGate, Project } from '@reeldemo/core';
 import { StubLicenseGate, base64ToUint8Array, cloneProject, uint8ArrayToBase64 } from '@reeldemo/core';
+import { getInteropRegistry, type ImportReport } from '@reeldemo/interop-core';
+import {
+  defaultDawprojectFilename,
+  exportDawproject,
+  type AudioFileResolver,
+} from '@reeldemo/interop-dawproject';
+import { writeSmf } from '@reeldemo/interop-midi';
 import type { ExportWavResult } from '@reeldemo/python-engine';
 import type { PythonEngineSidecar } from '@reeldemo/python-engine';
 import { StubPythonEngineSidecar } from '@reeldemo/python-engine';
@@ -27,8 +34,6 @@ import {
   undo,
   type CommandBusState,
 } from './bus.js';
-import { getInteropRegistry, type ImportReport } from '@reeldemo/interop-core';
-import { writeSmf } from '@reeldemo/interop-midi';
 import type { GenerateSketchOptions, SketchContext } from '@reeldemo/ai-provider';
 
 import { startAiGeneration, type AiGenerationOptions } from './ai-generation.js';
@@ -85,13 +90,18 @@ export class DawSession {
 
   dispatch(cmd: Command): void {
     this.assertAiAllowed(cmd);
-    if (cmd.type === 'export_project') {
+    if (cmd.type === 'export_project' || cmd.type === 'export_dawproject') {
       this.assertExportAllowed();
     }
     dispatch(this.state, cmd);
     if (cmd.type === 'export_project') {
       this.state.activity.push(
         createActivityEntry(cmd.actor, 'export_project', 'export WAV (stub)'),
+      );
+    }
+    if (cmd.type === 'export_dawproject') {
+      this.state.activity.push(
+        createActivityEntry(cmd.actor, 'export_dawproject', 'export DAWproject'),
       );
     }
   }
@@ -247,6 +257,40 @@ export class DawSession {
   } {
     const bytes = base64ToUint8Array(cmd.payload.dataBase64);
     return this.importMidiPreview(bytes, cmd.actor, cmd.payload.fileName ?? 'import.mid');
+  }
+
+  async exportDawproject(options?: {
+    embedAudio?: boolean;
+    resolveAudioFile?: AudioFileResolver;
+  }): Promise<{
+    format: 'dawproject';
+    byteLength: number;
+    data: string;
+    report: ImportReport;
+    suggestedFilename: string;
+  }> {
+    this.assertExportAllowed();
+    const project = this.getProject();
+    const resolver = options?.embedAudio ? options.resolveAudioFile : undefined;
+    const { bytes, report } = await exportDawproject({
+      project,
+      resolveAudioFile: resolver,
+    });
+    const data = uint8ArrayToBase64(bytes);
+    this.state.activity.push(
+      createActivityEntry(
+        { kind: 'user', id: 'user', displayName: 'You' },
+        'export_dawproject',
+        `exported DAWproject (${bytes.byteLength} bytes)`,
+      ),
+    );
+    return {
+      format: 'dawproject',
+      byteLength: bytes.byteLength,
+      data,
+      report,
+      suggestedFilename: defaultDawprojectFilename(project.name),
+    };
   }
 
   async exportProject(options?: {

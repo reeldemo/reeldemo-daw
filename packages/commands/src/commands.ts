@@ -40,7 +40,8 @@ export type CommandName =
   | 'import_file'
   | 'export_file'
   | 'import_midi'
-  | 'export_midi';
+  | 'export_midi'
+  | 'export_dawproject';
 
 export interface CommandEnvelope<T extends CommandName = CommandName> {
   type: T;
@@ -254,6 +255,11 @@ export interface ExportMidiPayload {
   smfType?: 0 | 1;
 }
 
+export interface ExportDawprojectPayload {
+  /** When true, embed audio clip media via the host resolver when available. */
+  embedAudio?: boolean;
+}
+
 export interface CommandPayloadMap {
   create_project: CreateProjectPayload;
   create_track: CreateTrackPayload;
@@ -295,6 +301,7 @@ export interface CommandPayloadMap {
   export_file: ExportFilePayload;
   import_midi: ImportMidiPayload;
   export_midi: ExportMidiPayload;
+  export_dawproject: ExportDawprojectPayload;
 }
 
 export type Command = {
@@ -343,6 +350,7 @@ export function isCommandName(value: string): value is CommandName {
     'export_file',
     'import_midi',
     'export_midi',
+    'export_dawproject',
   ];
   return names.includes(value as CommandName);
 }

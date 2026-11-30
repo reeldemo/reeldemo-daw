@@ -1,5 +1,6 @@
 import type { AiDiff, ActivityEntry, BusConfig, Command } from '@reeldemo/commands';
 import type { LicenseGateSnapshot, Project } from '@reeldemo/core';
+import type { ImportReport } from '@reeldemo/interop-core';
 import type { PythonEngineHealth } from '@reeldemo/python-engine';
 import type { JobRecord } from '@reeldemo/commands';
 
@@ -26,7 +27,9 @@ export const IPC_CHANNELS = {
   getJob: 'daw:getJob',
   cancelJob: 'daw:cancelJob',
   exportProject: 'daw:exportProject',
+  exportDawproject: 'daw:exportDawproject',
   saveMixdown: 'daw:saveMixdown',
+  saveDawproject: 'daw:saveDawproject',
   renderPlaybackBuffer: 'daw:renderPlaybackBuffer',
   getRenderEngineInfo: 'daw:getRenderEngineInfo',
   importMidiPreview: 'daw:importMidiPreview',
@@ -113,7 +116,18 @@ export interface IpcApi {
     bitDepth?: 16 | 24;
     data: string;
   }>;
+  exportDawproject(options?: { embedAudio?: boolean }): Promise<{
+    format: 'dawproject';
+    byteLength: number;
+    data: string;
+    suggestedFilename: string;
+    report: ImportReport;
+  }>;
   saveMixdown(payload: {
+    dataBase64: string;
+    suggestedName: string;
+  }): Promise<SaveMixdownResult>;
+  saveDawproject(payload: {
     dataBase64: string;
     suggestedName: string;
   }): Promise<SaveMixdownResult>;

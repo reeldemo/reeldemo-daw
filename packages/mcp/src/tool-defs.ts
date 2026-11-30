@@ -329,6 +329,15 @@ const SCHEMAS: Record<CommandName, McpToolDef['inputSchema']> = {
       smfType: { type: 'number', enum: [0, 1] },
     },
   },
+  export_dawproject: {
+    type: 'object',
+    properties: {
+      embedAudio: {
+        type: 'boolean',
+        description: 'When true, embed audio clip media if the host can resolve files.',
+      },
+    },
+  },
 };
 
 const DESCRIPTIONS: Record<CommandName, string> = {
@@ -375,6 +384,7 @@ const DESCRIPTIONS: Record<CommandName, string> = {
     'Import a Standard MIDI File (type 0 or 1) as an AI-Diff preview — accept all, review each, or discard.',
   export_midi:
     'Export project (or selected tracks) as SMF type 0/1 with tempo, time signature, and markers. Always available (not trial-gated).',
+  export_dawproject: 'Export project as DAWproject (.dawproject ZIP, Bitwig open exchange format).',
 };
 
 export function listMcpToolDefs(): McpToolDef[] {

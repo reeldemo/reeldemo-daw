@@ -100,7 +100,9 @@ function wrapSession(session: DawSession, isElectron: boolean): DawBridge {
     getJob: (id) => Promise.resolve(session.getJob(id)),
     cancelJob: (id) => Promise.resolve(session.cancelJob(id)),
     exportProject: (options) => session.exportProject(options),
+    exportDawproject: (options) => session.exportDawproject(options),
     saveMixdown: () => Promise.resolve({ saved: false }),
+    saveDawproject: () => Promise.resolve({ saved: false }),
     renderPlaybackBuffer: async (options?: RenderPlaybackBufferOptions) => {
       const { render, stub } = await session.renderPlaybackBuffer(options);
       const payload = renderResultToPcmPayload(render);

@@ -9,6 +9,7 @@ export default defineWorkspace([
   'packages/audio/vitest.config.ts',
   'packages/interop-core/vitest.config.ts',
   'packages/commands/vitest.config.ts',
+  'packages/interop-dawproject/vitest.config.ts',
   'packages/python-engine/vitest.config.ts',
   'packages/interop-core/vitest.config.ts',
   'packages/interop-midi/vitest.config.ts',
