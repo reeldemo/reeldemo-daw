@@ -116,6 +116,9 @@ importers:
       '@reeldemo/interop-core':
         specifier: workspace:*
         version: link:../interop-core
+      '@reeldemo/interop-midi':
+        specifier: workspace:*
+        version: link:../interop-midi
       '@reeldemo/python-engine':
         specifier: workspace:*
         version: link:../python-engine
@@ -191,6 +194,22 @@ importers:
       '@reeldemo/core':
         specifier: workspace:*
         version: link:../core
+    devDependencies:
+      vitest:
+        specifier: ^2.1.8
+        version: 2.1.9(@types/node@22.20.7)(jsdom@25.0.1)
+
+  packages/interop-midi:
+    dependencies:
+      '@reeldemo/core':
+        specifier: workspace:*
+        version: link:../core
+      '@reeldemo/interop-core':
+        specifier: workspace:*
+        version: link:../interop-core
+      midi-file:
+        specifier: ^1.2.4
+        version: 1.2.4
     devDependencies:
       vitest:
         specifier: ^2.1.8
@@ -2299,6 +2318,9 @@ packages:
   merge-descriptors@2.0.0:
     resolution: {integrity: sha512-Snk314V5ayFLhp3fkUREub6WtjBfPdCPY1Ln8/8munuLuiYhsABgBVWsozAG+MWMbVEvcdcpbi9R7ww22l9Q3g==}
     engines: {node: '>=18'}
+
+  midi-file@1.2.4:
+    resolution: {integrity: sha512-B5SnBC6i2bwJIXTY9MElIydJwAmnKx+r5eJ1jknTLetzLflEl0GWveuBB6ACrQpecSRkOB6fhTx1PwXk2BVxnA==}
 
   mime-db@1.52.0:
     resolution: {integrity: sha512-sPU4uV7dYlvtWJxwwxHD0PuihVNiE7TyAbQ5SWxDCB9mUYvOgroQOwYQQOKPJ8CIbE+1ETVlOoK1UC2nU3gYvg==}
@@ -5470,6 +5492,8 @@ snapshots:
   media-typer@1.1.1: {}
 
   merge-descriptors@2.0.0: {}
+
+  midi-file@1.2.4: {}
 
   mime-db@1.52.0: {}
 

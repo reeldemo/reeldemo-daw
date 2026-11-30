@@ -1,8 +1,7 @@
 import { renderResultToPcmPayload } from '@reeldemo/audio';
 import { DawSession, exportProjectToInteropFile } from '@reeldemo/commands';
-import { base64ToUint8Array } from '@reeldemo/core';
 import type { AiDiff, ActivityEntry, BusConfig, Command, JobRecord } from '@reeldemo/commands';
-import type { LicenseGateSnapshot, Project } from '@reeldemo/core';
+import { base64ToUint8Array, type LicenseGateSnapshot, type Project } from '@reeldemo/core';
 import { StubLicenseGate } from '@reeldemo/core';
 import type { IpcApi, RenderPlaybackBufferOptions } from '@reeldemo/ipc';
 import type { PythonEngineHealth } from '@reeldemo/python-engine';
@@ -21,6 +20,12 @@ const AI_ACTOR = {
   kind: 'ai' as const,
   id: 'reeldemo-ai',
   displayName: 'AI',
+};
+
+const USER_ACTOR = {
+  kind: 'user' as const,
+  id: 'user',
+  displayName: 'You',
 };
 
 let browserSession: DawSession | null = null;
@@ -114,23 +119,39 @@ function wrapSession(session: DawSession, isElectron: boolean): DawBridge {
         stub: true,
         kind: session.renderEngine.kind,
       }),
+    importMidiPreview: async (payload) => {
+      const fileName = payload.fileName ?? 'import.mid';
+      const bytes = base64ToUint8Array(payload.dataBase64);
+      session.importMidiPreview(bytes, USER_ACTOR, fileName);
+      const diff = session.getPendingAiDiff();
+      const report = diff?.importReport;
+      return {
+        pendingAiDiffId: diff?.id ?? null,
+        fileName,
+        reportSummary: report
+          ? `${report.mapped.length} mapped, ${report.warnings.length} warning(s)`
+          : '',
+        dropped: report?.dropped.length ?? 0,
+        warnings: report?.warnings.length ?? 0,
+      };
+    },
+    exportMidi: (options) => Promise.resolve(session.exportMidi(options)),
+    pickMidiFile: () => Promise.resolve(null),
+    saveMidiFile: () => Promise.resolve({ saved: false }),
     interopPickAndImport: async () => ({ canceled: true as const }),
     interopImportBytes: async (payload) => {
       const data = base64ToUint8Array(payload.dataBase64);
-      session.importFileFromBytes(payload.fileName, data, {
-        kind: 'user',
-        id: 'user',
-        displayName: 'You',
-      });
+      session.importFileFromBytes(payload.fileName, data, USER_ACTOR);
       const diff = session.getPendingAiDiff();
+      const report = diff?.importReport;
       return {
         pendingAiDiffId: diff?.id ?? null,
         fileName: payload.fileName,
-        reportSummary: diff?.importReport
-          ? `${diff.importReport.mapped.length} mapped, ${diff.importReport.warnings.length} warning(s)`
+        reportSummary: report
+          ? `${report.mapped.length} mapped, ${report.warnings.length} warning(s)`
           : '',
-        dropped: diff?.importReport?.dropped.length ?? 0,
-        warnings: diff?.importReport?.warnings.length ?? 0,
+        dropped: report?.dropped.length ?? 0,
+        warnings: report?.warnings.length ?? 0,
       };
     },
     interopImportPath: async () => {

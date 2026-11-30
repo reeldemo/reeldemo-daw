@@ -22,6 +22,7 @@
     "@reeldemo/audio": "workspace:*",
     "@reeldemo/core": "workspace:*",
     "@reeldemo/interop-core": "workspace:*",
+    "@reeldemo/interop-midi": "workspace:*",
     "@reeldemo/python-engine": "workspace:*"
   },
   "devDependencies": {

@@ -103,6 +103,10 @@ function summarizeCommand(cmd: Command): string {
       return `import file ${cmd.payload.fileName}`;
     case 'export_file':
       return `export file ${cmd.payload.fileName}`;
+    case 'import_midi':
+      return 'import MIDI (preview)';
+    case 'export_midi':
+      return 'export MIDI';
     case 'set_track_mute':
       return `mute track ${cmd.payload.trackId}=${cmd.payload.muted}`;
     case 'set_track_volume':
@@ -319,4 +323,6 @@ export const COMMAND_NAMES: CommandName[] = [
   'export_project',
   'import_file',
   'export_file',
+  'import_midi',
+  'export_midi',
 ];

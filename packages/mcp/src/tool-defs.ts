@@ -314,6 +314,21 @@ const SCHEMAS: Record<CommandName, McpToolDef['inputSchema']> = {
     properties: { fileName: { type: 'string' } },
     required: ['fileName'],
   },
+  import_midi: {
+    type: 'object',
+    properties: {
+      dataBase64: { type: 'string', description: 'Raw .mid file bytes, base64-encoded' },
+      fileName: { type: 'string' },
+    },
+    required: ['dataBase64'],
+  },
+  export_midi: {
+    type: 'object',
+    properties: {
+      trackIds: { type: 'array', items: { type: 'string' } },
+      smfType: { type: 'number', enum: [0, 1] },
+    },
+  },
 };
 
 const DESCRIPTIONS: Record<CommandName, string> = {
@@ -356,6 +371,10 @@ const DESCRIPTIONS: Record<CommandName, string> = {
   import_file:
     'Import a foreign file via the interop registry; stages an AI Diff preview with ImportReport.',
   export_file: 'Export the current project to a registered interop file format.',
+  import_midi:
+    'Import a Standard MIDI File (type 0 or 1) as an AI-Diff preview — accept all, review each, or discard.',
+  export_midi:
+    'Export project (or selected tracks) as SMF type 0/1 with tempo, time signature, and markers. Always available (not trial-gated).',
 };
 
 export function listMcpToolDefs(): McpToolDef[] {

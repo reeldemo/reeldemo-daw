@@ -21,6 +21,7 @@ export function Timeline({
   selectedClipId,
   onSelectClip,
   onDispatch,
+  onMidiFileDrop,
   onImportFiles,
 }: {
   project: Project;
@@ -28,6 +29,7 @@ export function Timeline({
   selectedClipId: string | null;
   onSelectClip: (clipId: string) => void;
   onDispatch: (cmd: Command) => Promise<void>;
+  onMidiFileDrop?: (file: File) => void;
   onImportFiles?: (files: FileList) => void;
 }) {
   const [fileDragOver, setFileDragOver] = useState(false);
@@ -104,7 +106,23 @@ export function Timeline({
           Accept.
         </div>
       ) : null}
-      <div className="timeline__scroll">
+      <div
+        className="timeline__scroll"
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes('Files')) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'copy';
+          }
+        }}
+        onDrop={(e) => {
+          if (!onMidiFileDrop) return;
+          e.preventDefault();
+          const file = [...(e.dataTransfer.files ?? [])].find((f) =>
+            /\.midi?$/i.test(f.name),
+          );
+          if (file) onMidiFileDrop(file);
+        }}
+      >
         <div className="timeline__grid" style={{ width }}>
           <div className="timeline__markers-row" style={{ width }} aria-label="Markers">
             {project.markers.map((marker) => (

@@ -1,6 +1,6 @@
 import { exportWav, type ProjectRenderEngine, type WavBitDepth } from '@reeldemo/audio';
-import type { LicenseGate } from '@reeldemo/core';
-import { StubLicenseGate, uint8ArrayToBase64, type Project } from '@reeldemo/core';
+import type { LicenseGate, Project } from '@reeldemo/core';
+import { StubLicenseGate, base64ToUint8Array, cloneProject, uint8ArrayToBase64 } from '@reeldemo/core';
 import type { ExportWavResult } from '@reeldemo/python-engine';
 import type { PythonEngineSidecar } from '@reeldemo/python-engine';
 import { StubPythonEngineSidecar } from '@reeldemo/python-engine';
@@ -27,6 +27,8 @@ import {
   undo,
   type CommandBusState,
 } from './bus.js';
+import { getInteropRegistry, type ImportReport } from '@reeldemo/interop-core';
+import { writeSmf } from '@reeldemo/interop-midi';
 import type { GenerateSketchOptions, SketchContext } from '@reeldemo/ai-provider';
 
 import { startAiGeneration, type AiGenerationOptions } from './ai-generation.js';
@@ -191,6 +193,60 @@ export class DawSession {
       throw new Error('AI generation is locked after trial');
     }
     return startAiGeneration(this, prompt, actor, options);
+  }
+
+  importMidiPreview(bytes: Uint8Array, actor: Command['actor'], fileName = 'import.mid'): {
+    report: ImportReport;
+    pendingAiDiff: AiDiff | null;
+  } {
+    const { pendingAiDiff } = stageImportFromBytes(this.state, fileName, bytes, actor);
+    if (!pendingAiDiff?.importReport) {
+      throw new Error('MIDI import produced no preview');
+    }
+    return { report: pendingAiDiff.importReport, pendingAiDiff };
+  }
+
+  /** MIDI export is always available (not trial-gated). */
+  exportMidi(options?: { trackIds?: string[]; smfType?: 0 | 1 }): {
+    data: string;
+    byteLength: number;
+    format: 'mid';
+    smfType: 0 | 1;
+  } {
+    let project = this.getProject();
+    if (options?.trackIds?.length) {
+      const keep = new Set(options.trackIds);
+      project = cloneProject(project);
+      project.tracks = project.tracks.filter((t) => keep.has(t.id));
+      const clipIds = new Set(project.tracks.flatMap((t) => t.clipIds));
+      project.clips = Object.fromEntries(
+        Object.entries(project.clips).filter(([id]) => clipIds.has(id)),
+      );
+    }
+    const smfType = options?.smfType ?? (project.tracks.length <= 1 ? 0 : 1);
+    const interop = getInteropRegistry().projectToInterop(project);
+    const midi = writeSmf(interop, { smfType });
+    this.state.activity.push(
+      createActivityEntry(
+        { kind: 'user', id: 'user', displayName: 'You' },
+        'export_midi',
+        `exported MIDI (${midi.byteLength} bytes, type ${smfType})`,
+      ),
+    );
+    return {
+      format: 'mid',
+      byteLength: midi.byteLength,
+      smfType,
+      data: uint8ArrayToBase64(midi),
+    };
+  }
+
+  importMidiFromCommand(cmd: Extract<Command, { type: 'import_midi' }>): {
+    report: ImportReport;
+    pendingAiDiff: AiDiff | null;
+  } {
+    const bytes = base64ToUint8Array(cmd.payload.dataBase64);
+    return this.importMidiPreview(bytes, cmd.actor, cmd.payload.fileName ?? 'import.mid');
   }
 
   async exportProject(options?: {

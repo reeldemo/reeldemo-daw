@@ -329,6 +329,8 @@ function applyOne(project: Project, cmd: Command): string[] {
       return created;
     }
     case 'export_project':
+    case 'import_midi':
+    case 'export_midi':
       return created;
     case 'import_file':
     case 'export_file':

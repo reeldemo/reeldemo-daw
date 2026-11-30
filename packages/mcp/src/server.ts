@@ -191,6 +191,43 @@ export function createMcpServer(session: DawSession): Server {
           ],
         };
       }
+      if (name === 'import_midi') {
+        const importCmd = cmd as Extract<Command, { type: 'import_midi' }>;
+        const result = session.importMidiFromCommand(importCmd);
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                ok: true,
+                pendingAiDiff: result.pendingAiDiff?.id ?? null,
+                importReport: result.report,
+              }),
+            },
+          ],
+        };
+      }
+      if (name === 'export_midi') {
+        const payload = cmd.payload as { trackIds?: string[]; smfType?: 0 | 1 };
+        const result = session.exportMidi({
+          trackIds: payload.trackIds,
+          smfType: payload.smfType,
+        });
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                ok: true,
+                format: result.format,
+                smfType: result.smfType,
+                byteLength: result.byteLength,
+                dataBase64: result.data,
+              }),
+            },
+          ],
+        };
+      }
       session.dispatchBatch([cmd]);
       const project = session.getProject();
       const pending = session.getPendingAiDiff();
