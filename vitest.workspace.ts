@@ -15,4 +15,5 @@ export default defineWorkspace([
   'packages/interop-midi/vitest.config.ts',
   'packages/mcp/vitest.config.ts',
   'packages/app/vitest.config.ts',
+  'packages/interop-stems/vitest.config.ts',
 ]);

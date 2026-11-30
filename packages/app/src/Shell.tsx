@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { AboutDialog } from './components/AboutDialog.js';
+import { StemsExportDialog } from './components/StemsExportDialog.js';
 
 import type { Clip } from '@reeldemo/core';
 
@@ -28,6 +29,7 @@ export function Shell() {
   const [reviewMode, setReviewMode] = useState(false);
   const [selectedDiffItems, setSelectedDiffItems] = useState<Set<number>>(new Set());
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [stemsDialogOpen, setStemsDialogOpen] = useState(false);
 
   if (!session.project || !session.license) {
     return (
@@ -171,6 +173,7 @@ export function Shell() {
           onImportMidi={() => void session.pickAndImportMidi()}
           onImportFile={() => void session.pickAndImportFile()}
           onExportDawproject={() => void session.exportDawproject()}
+          onExportStems={() => setStemsDialogOpen(true)}
           exportStatus={session.exportStatus}
         />
         <AiSidebar
@@ -187,6 +190,15 @@ export function Shell() {
         open={aboutOpen}
         onClose={() => setAboutOpen(false)}
         showMinimaxCredit={session.aiProvider?.showMinimaxCredit ?? false}
+      />
+      <StemsExportDialog
+        open={stemsDialogOpen}
+        canExport={session.license.canExport}
+        exportStatus={session.exportStatus}
+        onClose={() => setStemsDialogOpen(false)}
+        onExport={(settings) => {
+          void session.exportStems(settings).finally(() => setStemsDialogOpen(false));
+        }}
       />
     </div>
   );

@@ -24,6 +24,7 @@
     "@reeldemo/interop-core": "workspace:*",
     "@reeldemo/interop-midi": "workspace:*",
     "@reeldemo/interop-dawproject": "workspace:*",
+    "@reeldemo/interop-stems": "workspace:*",
     "@reeldemo/python-engine": "workspace:*"
   },
   "devDependencies": {

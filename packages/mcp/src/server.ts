@@ -173,6 +173,31 @@ export function createMcpServer(session: DawSession): Server {
           ],
         };
       }
+      if (name === 'export_stems') {
+        const result = await session.exportStems({
+          format: args.format as 'wav' | 'flac' | undefined,
+          bitDepth: args.bitDepth as 16 | 24 | undefined,
+          tailSeconds: args.tailSeconds as number | undefined,
+        });
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                ok: true,
+                stemCount: result.files.length,
+                stub: result.stub,
+                sampleRate: result.sampleRate,
+                frameLength: result.frameLength,
+                skippedMutedTrackIds: result.skippedMutedTrackIds,
+                skippedAudioTrackIds: result.skippedAudioTrackIds,
+                skippedAudioTracks: result.skippedAudioTracks,
+                fileNames: result.files.map((f) => f.fileName),
+              }),
+            },
+          ],
+        };
+      }
       if (name === 'export_file') {
         const fileName = String(args.fileName ?? 'export.reelinterop');
         const result = session.exportInteropFile(fileName);
@@ -241,6 +266,29 @@ export function createMcpServer(session: DawSession): Server {
                 byteLength: result.byteLength,
                 suggestedFilename: result.suggestedFilename,
                 report: result.report,
+              }),
+            },
+          ],
+        };
+      }
+      if (name === 'export_mixdown') {
+        const result = await session.exportMixdownFile({
+          format: args.format as 'wav' | 'flac' | undefined,
+          bitDepth: args.bitDepth as 16 | 24 | undefined,
+          tailSeconds: args.tailSeconds as number | undefined,
+        });
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                ok: true,
+                format: result.format,
+                fileName: result.fileName,
+                byteLength: result.byteLength,
+                stub: result.stub,
+                sampleRate: result.sampleRate,
+                bitDepth: result.bitDepth,
               }),
             },
           ],

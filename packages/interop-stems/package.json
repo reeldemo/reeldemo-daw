@@ -1,0 +1,30 @@
+{
+  "name": "@reeldemo/interop-stems",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@reeldemo/audio": "workspace:*",
+    "@reeldemo/core": "workspace:*",
+    "@reeldemo/engine-protocol": "workspace:*",
+    "libflacjs": "5.6.0"
+  },
+  "devDependencies": {
+    "@reeldemo/native-engine": "workspace:*",
+    "vitest": "^2.1.8"
+  }
+}

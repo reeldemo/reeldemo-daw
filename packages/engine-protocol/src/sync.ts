@@ -7,7 +7,7 @@ import { beatRangeToSamples, beatsToSamplesWithTempoMap } from './timing.js';
 const DEFAULT_RENDER_BEATS = 16;
 const DEFAULT_INSTRUMENT_ID = 0;
 
-function projectLengthBeats(project: Project): number {
+export function projectLengthBeats(project: Project): number {
   let end = DEFAULT_RENDER_BEATS;
   for (const clip of Object.values(project.clips)) {
     end = Math.max(end, clip.startBeat + clip.lengthBeats);
@@ -60,11 +60,12 @@ function volumeToGainMilli(volume: number): number {
  */
 export function projectToRenderRequest(
   project: Project,
-  options?: { sampleRate?: number },
+  options?: { sampleRate?: number; tailBeats?: number },
 ): RenderRequest {
   const sampleRate = options?.sampleRate ?? DEFAULT_SAMPLE_RATE;
+  const tailBeats = Math.max(0, options?.tailBeats ?? 0);
   const lengthSamples = beatsToSamplesWithTempoMap(
-    projectLengthBeats(project),
+    projectLengthBeats(project) + tailBeats,
     project.tempoMap,
     sampleRate,
   );

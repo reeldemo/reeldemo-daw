@@ -8,7 +8,7 @@
     "test": "vitest run --workspace vitest.workspace.ts",
     "test:watch": "vitest",
     "lint": "eslint packages --max-warnings 0",
-    "typecheck": "pnpm -r --filter '@reeldemo/core' --filter '@reeldemo/interop-core' --filter '@reeldemo/interop-midi' --filter '@reeldemo/interop-dawproject' --filter '@reeldemo/music-theory' --filter '@reeldemo/ai-provider' --filter '@reeldemo/engine-protocol' --filter '@reeldemo/native-engine' --filter '@reeldemo/python-engine' --filter '@reeldemo/commands' --filter '@reeldemo/audio' --filter '@reeldemo/ipc' --filter '@reeldemo/mcp' run build && pnpm -r run typecheck",
+    "typecheck": "pnpm -r --filter '@reeldemo/core' --filter '@reeldemo/interop-core' --filter '@reeldemo/interop-midi' --filter '@reeldemo/interop-dawproject' --filter '@reeldemo/interop-stems' --filter '@reeldemo/music-theory' --filter '@reeldemo/ai-provider' --filter '@reeldemo/engine-protocol' --filter '@reeldemo/native-engine' --filter '@reeldemo/python-engine' --filter '@reeldemo/commands' --filter '@reeldemo/audio' --filter '@reeldemo/ipc' --filter '@reeldemo/mcp' run build && pnpm -r run typecheck",
     "check:licenses": "node scripts/check-production-licenses.mjs"
   },
   "devDependencies": {
