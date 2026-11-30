@@ -29,6 +29,10 @@ const api: IpcApi = {
   saveMixdown: (payload) => ipcRenderer.invoke(IPC_CHANNELS.saveMixdown, payload),
   renderPlaybackBuffer: (options) => ipcRenderer.invoke(IPC_CHANNELS.renderPlaybackBuffer, options),
   getRenderEngineInfo: () => ipcRenderer.invoke(IPC_CHANNELS.getRenderEngineInfo),
+  interopPickAndImport: () => ipcRenderer.invoke(IPC_CHANNELS.interopPickAndImport),
+  interopImportBytes: (payload) => ipcRenderer.invoke(IPC_CHANNELS.interopImportBytes, payload),
+  interopImportPath: (payload) => ipcRenderer.invoke(IPC_CHANNELS.interopImportPath, payload),
+  interopPickAndExport: (payload) => ipcRenderer.invoke(IPC_CHANNELS.interopPickAndExport, payload),
 };
 
 contextBridge.exposeInMainWorld('reeldemoDaw', {

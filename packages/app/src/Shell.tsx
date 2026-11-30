@@ -125,6 +125,7 @@ export function Shell() {
               selectedClipId={selectedClipId}
               onSelectClip={setSelectedClipId}
               onDispatch={(cmd) => session.dispatch(cmd)}
+              onImportFiles={(files) => void session.importDroppedFiles(files)}
             />
             <AiDiffPanel
               diff={session.pendingAiDiff}
@@ -165,6 +166,7 @@ export function Shell() {
           onDetailViewChange={setDetailView}
           canExport={session.license.canExport}
           onExportMixdown={() => void session.exportMixdown()}
+          onImportFile={() => void session.pickAndImportFile()}
           exportStatus={session.exportStatus}
         />
         <AiSidebar

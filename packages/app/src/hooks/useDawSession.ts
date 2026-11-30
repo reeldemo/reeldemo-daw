@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { WebAudioPreviewEngine } from '@reeldemo/audio';
 import type { ActivityEntry, AiDiff, BusConfig } from '@reeldemo/commands';
 import { buildAiDiffAudibleProject } from '@reeldemo/commands';
-import { mixdownFilename, type Project } from '@reeldemo/core';
+import { mixdownFilename, uint8ArrayToBase64, type Project } from '@reeldemo/core';
 
 import { getDawBridge, type DawBridge } from '../bridge.js';
 import { downloadWavBlob, wavBytesFromExportData } from '../lib/mixdown-save.js';
@@ -274,6 +274,55 @@ export function useDawSession() {
     await refresh();
   }, [bridge, refresh]);
 
+  const pickAndImportFile = useCallback(async () => {
+    if (bridge.isElectron) {
+      const result = await bridge.interopPickAndImport();
+      if ('canceled' in result && result.canceled) return;
+      await refresh();
+      setStatus(
+        `Import staged — ${'reportSummary' in result ? result.reportSummary : 'ok'}. Review AI Diff before Accept.`,
+      );
+      return;
+    }
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.reelinterop,.mid,.midi,.wav,.json';
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      const res = await bridge.interopImportBytes({
+        fileName: file.name,
+        dataBase64: uint8ArrayToBase64(new Uint8Array(buf)),
+      });
+      await refresh();
+      setStatus(`Import staged — ${res.reportSummary}. Review AI Diff before Accept.`);
+    };
+    input.click();
+  }, [bridge, refresh]);
+
+  const importDroppedFiles = useCallback(
+    async (files: FileList) => {
+      const file = files[0];
+      if (!file) return;
+      const path = (file as File & { path?: string }).path;
+      if (bridge.isElectron && path) {
+        const res = await bridge.interopImportPath({ filePath: path });
+        await refresh();
+        setStatus(`Import staged — ${res.reportSummary}. Review AI Diff before Accept.`);
+        return;
+      }
+      const buf = await file.arrayBuffer();
+      const res = await bridge.interopImportBytes({
+        fileName: file.name,
+        dataBase64: uint8ArrayToBase64(new Uint8Array(buf)),
+      });
+      await refresh();
+      setStatus(`Import staged — ${res.reportSummary}. Review AI Diff before Accept.`);
+    },
+    [bridge, refresh],
+  );
+
   const engineLabel = aiProvider?.configured
     ? `OpenAI-compatible · ${aiProvider.model}`
     : 'Offline demo';
@@ -310,5 +359,7 @@ export function useDawSession() {
     playback: bridge.isElectron ? nativePlayback : null,
     webPlaybackLabel: bridge.isElectron ? undefined : webPlayback.engineLabel,
     undoLast,
+    pickAndImportFile,
+    importDroppedFiles,
   };
 }

@@ -21,6 +21,7 @@ jobs:
           node-version: '20'
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      - run: node scripts/check-production-licenses.mjs
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build

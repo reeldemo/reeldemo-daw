@@ -39,6 +39,12 @@ export function AiDiffPanel({
         <div>
           <strong>{diff.label}</strong>
           <p className="muted">{diff.items.length} change(s) on the timeline</p>
+          {diff.importReport ? (
+            <p className="muted ai-diff__import-report" role="status">
+              Import: {diff.importReport.warnings.length} warning(s),{' '}
+              {diff.importReport.dropped.length} dropped
+            </p>
+          ) : null}
         </div>
         <label className="ai-diff__toggle">
           <input

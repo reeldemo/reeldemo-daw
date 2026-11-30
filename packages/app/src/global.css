@@ -186,6 +186,11 @@ select {
   margin-bottom: 6px;
 }
 
+.timeline--file-drop .timeline__scroll {
+  outline: 2px dashed var(--rd-accent, #5c9ead);
+  outline-offset: 2px;
+}
+
 .timeline__diff-banner {
   font-size: 12px;
   padding: 6px 8px;

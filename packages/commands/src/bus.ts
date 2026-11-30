@@ -22,6 +22,7 @@ import { createActivityEntry, type ActivityEntry } from './activity.js';
 import type { BusConfig } from './config.js';
 import type { Command, CommandName } from './commands.js';
 import { executeBatch } from './execute.js';
+import { dispatchImportFileCommand } from './interop.js';
 import { JobStore } from './jobs.js';
 
 export interface CommandBusState {
@@ -98,6 +99,10 @@ function summarizeCommand(cmd: Command): string {
       return `rename project "${cmd.payload.name}"`;
     case 'export_project':
       return 'export project WAV';
+    case 'import_file':
+      return `import file ${cmd.payload.fileName}`;
+    case 'export_file':
+      return `export file ${cmd.payload.fileName}`;
     case 'set_track_mute':
       return `mute track ${cmd.payload.trackId}=${cmd.payload.muted}`;
     case 'set_track_volume':
@@ -137,10 +142,24 @@ export function getProject(state: CommandBusState): Project {
 }
 
 export function dispatch(state: CommandBusState, cmd: Command): DispatchResult {
+  if (cmd.type === 'import_file') {
+    return dispatchImportFileCommand(state, cmd);
+  }
+  if (cmd.type === 'export_file') {
+    state.activity.push(createActivityEntry(cmd.actor, cmd.type, summarizeCommand(cmd)));
+    return { project: getProject(state), pendingAiDiff: state.pendingAiDiff };
+  }
   return dispatchBatch(state, [cmd]);
 }
 
 export function dispatchBatch(state: CommandBusState, commands: Command[]): DispatchResult {
+  const importCmd = commands.find((c) => c.type === 'import_file');
+  if (importCmd && importCmd.type === 'import_file') {
+    if (commands.length !== 1) {
+      throw new Error('import_file must be dispatched alone');
+    }
+    return dispatchImportFileCommand(state, importCmd);
+  }
   const base = getProject(state);
   const isAiActor = commands.some((c) => c.actor.kind === 'ai' || c.actor.kind === 'agent');
 
@@ -298,4 +317,6 @@ export const COMMAND_NAMES: CommandName[] = [
   'stop_all_session',
   'record_session_to_arrangement',
   'export_project',
+  'import_file',
+  'export_file',
 ];

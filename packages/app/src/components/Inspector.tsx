@@ -14,6 +14,7 @@ export function Inspector({
   onDetailViewChange,
   canExport,
   onExportMixdown,
+  onImportFile,
   exportStatus,
 }: {
   project: Project;
@@ -23,6 +24,7 @@ export function Inspector({
   onDetailViewChange: (v: DetailView) => void;
   canExport: boolean;
   onExportMixdown: () => void;
+  onImportFile?: () => void;
   exportStatus?: string;
 }) {
   return (
@@ -63,6 +65,12 @@ export function Inspector({
         )}
       </section>
       <section className="inspector__export">
+        <h3 className="muted">Interop</h3>
+        {onImportFile ? (
+          <button type="button" className="btn btn--ghost btn--sm" onClick={onImportFile}>
+            Import file…
+          </button>
+        ) : null}
         <h3 className="muted">Export</h3>
         <button
           type="button"

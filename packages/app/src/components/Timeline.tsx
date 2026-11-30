@@ -21,13 +21,16 @@ export function Timeline({
   selectedClipId,
   onSelectClip,
   onDispatch,
+  onImportFiles,
 }: {
   project: Project;
   pendingAiDiff: AiDiff | null;
   selectedClipId: string | null;
   onSelectClip: (clipId: string) => void;
   onDispatch: (cmd: Command) => Promise<void>;
+  onImportFiles?: (files: FileList) => void;
 }) {
+  const [fileDragOver, setFileDragOver] = useState(false);
   const [contextMenu, setContextMenu] = useState<{
     clipId: string;
     x: number;
@@ -70,7 +73,25 @@ export function Timeline({
   );
 
   return (
-    <div className="timeline" aria-label="Arrangement timeline">
+    <div
+      className={`timeline${fileDragOver ? ' timeline--file-drop' : ''}`}
+      aria-label="Arrangement timeline"
+      onDragOver={(e) => {
+        if (!onImportFiles) return;
+        if (e.dataTransfer.types.includes('Files')) {
+          e.preventDefault();
+          setFileDragOver(true);
+        }
+      }}
+      onDragLeave={() => setFileDragOver(false)}
+      onDrop={(e) => {
+        setFileDragOver(false);
+        if (!onImportFiles || !e.dataTransfer.files.length) return;
+        if (e.dataTransfer.types.includes(CLIP_MIME)) return;
+        e.preventDefault();
+        onImportFiles(e.dataTransfer.files);
+      }}
+    >
       <div className="timeline__sections muted">
         <span>Intro</span>
         <span>Build</span>
