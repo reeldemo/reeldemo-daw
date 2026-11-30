@@ -49,7 +49,7 @@ Default: `aiApplyMode: 'ai-diff'`. AI and agent command batches are staged; the 
 
 ## Licensing
 
-Repository code is [MIT](../LICENSE). Product gating (unchanged in M1): `LicenseGate` — after trial, **export** and **AI generation** lock; editing remains free. M1 uses `StubLicenseGate` (trial always active). The planned native audio engine may be licensed separately.
+Repository code is [MIT](../LICENSE). The li engine (**reeldemo-engine**) is MIT as well and lives in a separate repository. Product gating (unchanged in M1): `LicenseGate` — after trial, **export** and **AI generation** lock; editing remains free. M1 uses `StubLicenseGate` (trial always active). Optional cloud token features are the intended monetisation path, not proprietary engine licensing.
 
 ## Open product decisions (unchanged in code)
 
