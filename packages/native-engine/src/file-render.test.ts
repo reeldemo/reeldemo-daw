@@ -33,6 +33,17 @@ const sampleRequest = {
 };
 
 describe('renderRequestViaFileMode', () => {
+  it('renders raw stereo PCM via fake --render-file binary', async () => {
+    const out = await renderRequestViaFileMode(
+      fakePath('fake-file-raw-success.mjs'),
+      { ...DEFAULT_NATIVE_ENGINE_CONFIG, renderTimeoutMs: 10_000, engineDir: fakesDir },
+      sampleRequest,
+    );
+    expect(out.sampleRate).toBe(44_100);
+    expect(out.channels).toBe(2);
+    expect(out.pcm16.length).toBe(512 * 2);
+  });
+
   it('renders WAV via fake --render-file success binary', async () => {
     const out = await renderRequestViaFileMode(
       fakePath('fake-file-success'),

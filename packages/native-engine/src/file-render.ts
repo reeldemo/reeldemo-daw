@@ -21,6 +21,38 @@ export type FileRenderPcm = {
   pcm16: Int16Array;
 };
 
+const FILE_RENDER_CHANNELS = 2;
+
+function rawPcmFromBuffer(output: Buffer, request: RenderRequest): FileRenderPcm {
+  const expectedBytes = request.lengthSamples * FILE_RENDER_CHANNELS * 2;
+  if (output.byteLength !== expectedBytes) {
+    throw new EngineFileRenderError(
+      `engine raw PCM size ${output.byteLength} != expected ${expectedBytes}`,
+      'malformed_output',
+    );
+  }
+  const pcm16 = new Int16Array(
+    output.buffer,
+    output.byteOffset,
+    output.byteLength / 2,
+  );
+  if (pcm16.length === 0) {
+    throw new EngineFileRenderError('PCM contains no samples', 'empty_output');
+  }
+  return { sampleRate: request.sampleRate, channels: FILE_RENDER_CHANNELS, pcm16 };
+}
+
+function pcmFromEngineOutput(output: Buffer, request: RenderRequest): FileRenderPcm {
+  if (
+    output.byteLength >= 44 &&
+    output.toString('ascii', 0, 4) === 'RIFF' &&
+    output.toString('ascii', 8, 12) === 'WAVE'
+  ) {
+    return wavPcmFromBuffer(output);
+  }
+  return rawPcmFromBuffer(output, request);
+}
+
 function wavPcmFromBuffer(wav: Buffer): FileRenderPcm {
   if (wav.byteLength < 44) {
     throw new EngineFileRenderError('WAV output shorter than 44-byte header', 'malformed_output');
@@ -137,8 +169,8 @@ export async function renderRequestViaFileMode(
       });
     }
 
-    try {
-      return wavPcmFromBuffer(output);
+  try {
+      return pcmFromEngineOutput(output, request);
     } catch (error) {
       if (error instanceof EngineFileRenderError) throw error;
       throw new EngineFileRenderError(String(error), 'malformed_output', { exitCode: 0 });
