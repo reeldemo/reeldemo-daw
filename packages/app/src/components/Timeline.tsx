@@ -24,6 +24,7 @@ export function Timeline({
   onDispatch,
   onMidiFileDrop,
   onImportFiles,
+  playheadBeat,
 }: {
   project: Project;
   pendingAiDiff: AiDiff | null;
@@ -32,6 +33,8 @@ export function Timeline({
   onDispatch: (cmd: Command) => Promise<void>;
   onMidiFileDrop?: (file: File) => void;
   onImportFiles?: (files: FileList) => void;
+  /** Transport playhead in beats (shown only while playing). */
+  playheadBeat?: number | null;
 }) {
   const [fileDragOver, setFileDragOver] = useState(false);
   const [contextMenu, setContextMenu] = useState<{
@@ -125,6 +128,13 @@ export function Timeline({
         }}
       >
         <div className="timeline__grid" style={{ width }}>
+          {playheadBeat != null ? (
+            <div
+              className="timeline__playhead"
+              style={{ left: playheadBeat * PX_PER_BEAT }}
+              aria-hidden
+            />
+          ) : null}
           <div className="timeline__markers-row" style={{ width }} aria-label="Markers">
             {project.markers.map((marker) => (
               <div

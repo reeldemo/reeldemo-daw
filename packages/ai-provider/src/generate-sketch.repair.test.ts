@@ -67,6 +67,41 @@ describe('generateSketch repair', () => {
     expect(result.clips.length).toBeGreaterThan(1);
   });
 
+  it('normalizes top-level array without a repair call', async () => {
+    let calls = 0;
+    mock = await startMockOpenAiServer({
+      onChatCompletion: () => {
+        calls += 1;
+        return {
+          mode: 'json',
+          payload: {
+            choices: [
+              {
+                message: { role: 'assistant', content: JSON.stringify(fixture.clips) },
+                finish_reason: 'stop',
+              },
+            ],
+          },
+        };
+      },
+    });
+
+    const client = new OpenAiCompatibleClient({
+      config: {
+        target: 'openai-compatible',
+        baseUrl: mock.baseUrl,
+        model: 'test-model',
+        maxRetries: 0,
+        timeoutMs: 5_000,
+      },
+      keyProvider: new NoApiKeyProvider(),
+    });
+
+    const result = await generateSketch('tribal', {}, { mode: 'client', client });
+    expect(calls).toBe(1);
+    expect(result.clips.length).toBe(fixture.clips.length);
+  });
+
   it('fails cleanly after repair exhaustion', async () => {
     mock = await startMockOpenAiServer({
       onChatCompletion: () => ({

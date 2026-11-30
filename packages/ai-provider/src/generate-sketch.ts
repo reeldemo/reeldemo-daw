@@ -12,6 +12,7 @@ import {
 import { ZodError } from 'zod';
 
 import type { OpenAiCompatibleClient } from './client.js';
+import { parseAndNormalizeSketchCompletion, truncateForAiLog } from './normalize-sketch-json.js';
 import { SYMBOLIC_SKETCH_JSON_SCHEMA } from './sketch-json-schema.js';
 import {
   sketchContextSchema,
@@ -27,6 +28,8 @@ export interface GenerateSketchOptions {
   client?: OpenAiCompatibleClient;
   signal?: AbortSignal;
   onProgress?: (progress: number, message: string) => void;
+  /** Main-process hook for logging truncated raw model text (no secrets). */
+  onValidationFailure?: (rawTruncated: string, zodMessage: string) => void;
 }
 
 export class SketchGenerationError extends Error {
@@ -95,7 +98,7 @@ async function generateFromClient(
             },
           ];
 
-    const data = await client.chatCompletionJson<unknown>(
+    const response = await client.chatCompletion(
       {
         messages,
         response_format: {
@@ -109,12 +112,39 @@ async function generateFromClient(
       },
       options.signal,
     );
+    const content = response.choices[0]?.message?.content;
+    if (!content) {
+      throw new SketchGenerationError('AI model returned no message content');
+    }
+
+    let data: unknown;
+    try {
+      data = parseAndNormalizeSketchCompletion(content);
+    } catch (parseErr) {
+      const parseMessage = parseErr instanceof Error ? parseErr.message : String(parseErr);
+      lastZod = `parse: ${parseMessage}`;
+      const rawTruncated = truncateForAiLog(content);
+      options.onValidationFailure?.(rawTruncated, lastZod);
+      console.warn(
+        `[reeldemo-ai] sketch JSON parse failed (output truncated): ${rawTruncated}`,
+      );
+      if (attempt === 1) {
+        throw new SketchGenerationError(`AI output failed validation: ${lastZod}`);
+      }
+      options.onProgress?.(0.45, 'Repairing AI JSON');
+      continue;
+    }
 
     try {
       return sketchResultSchema.parse(data);
     } catch (err) {
       if (!(err instanceof ZodError)) throw err;
       lastZod = formatZodError(err);
+      const rawTruncated = truncateForAiLog(content);
+      options.onValidationFailure?.(rawTruncated, lastZod);
+      console.warn(
+        `[reeldemo-ai] sketch JSON validation failed (output truncated): ${rawTruncated}`,
+      );
       if (attempt === 1) {
         throw new SketchGenerationError(`AI output failed validation: ${lastZod}`);
       }

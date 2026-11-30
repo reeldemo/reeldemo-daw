@@ -201,6 +201,21 @@ select {
   flex: 1;
 }
 
+.timeline__grid {
+  position: relative;
+}
+
+.timeline__playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--accent);
+  pointer-events: none;
+  z-index: 4;
+}
+
 .timeline__markers-row {
   position: relative;
   height: 28px;
