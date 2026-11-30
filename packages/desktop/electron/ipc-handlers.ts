@@ -67,4 +67,5 @@ export function registerIpcHandlers(session: DawSession): void {
   ipcMain.handle(IPC_CHANNELS.createJob, (_e, kind: string) => session.createJob(kind));
   ipcMain.handle(IPC_CHANNELS.getJob, (_e, id: string) => session.getJob(id));
   ipcMain.handle(IPC_CHANNELS.cancelJob, (_e, id: string) => session.cancelJob(id));
+  ipcMain.handle(IPC_CHANNELS.exportProject, () => session.exportProject());
 }

@@ -23,6 +23,7 @@ export const IPC_CHANNELS = {
   createJob: 'daw:createJob',
   getJob: 'daw:getJob',
   cancelJob: 'daw:cancelJob',
+  exportProject: 'daw:exportProject',
 } as const;
 
 export interface IpcApi {
@@ -49,4 +50,11 @@ export interface IpcApi {
   createJob(kind: string): Promise<JobRecord>;
   getJob(id: string): Promise<JobRecord | undefined>;
   cancelJob(id: string): Promise<JobRecord | undefined>;
+  exportProject(): Promise<{
+    format: 'wav';
+    byteLength: number;
+    stub: boolean;
+    message: string;
+    data: string;
+  }>;
 }

@@ -1,10 +1,11 @@
 import type { LicenseGate } from '@reeldemo/core';
-import { StubLicenseGate, type Project } from '@reeldemo/core';
+import { StubLicenseGate, serializeProject, type Project } from '@reeldemo/core';
+import type { ExportWavResult } from '@reeldemo/python-engine';
 import type { PythonEngineSidecar } from '@reeldemo/python-engine';
 import { StubPythonEngineSidecar } from '@reeldemo/python-engine';
 
 import type { AiDiff } from './ai-diff.js';
-import type { ActivityEntry } from './activity.js';
+import { createActivityEntry, type ActivityEntry } from './activity.js';
 import type { BusConfig } from './config.js';
 import { DEFAULT_BUS_CONFIG } from './config.js';
 import type { Command } from './commands.js';
@@ -66,7 +67,15 @@ export class DawSession {
 
   dispatch(cmd: Command): void {
     this.assertAiAllowed(cmd);
+    if (cmd.type === 'export_project') {
+      this.assertExportAllowed();
+    }
     dispatch(this.state, cmd);
+    if (cmd.type === 'export_project') {
+      this.state.activity.push(
+        createActivityEntry(cmd.actor, 'export_project', 'export WAV (stub)'),
+      );
+    }
   }
 
   dispatchBatch(commands: Command[]): void {
@@ -131,6 +140,27 @@ export class DawSession {
 
   cancelJob(id: string): JobRecord | undefined {
     return this.state.jobs.cancelJob(id);
+  }
+
+  async exportProject(): Promise<ExportWavResult & { data: string }> {
+    this.assertExportAllowed();
+    const json = serializeProject(this.getProject());
+    const result = await this.pythonEngine.exportWav(json);
+    if (!result.data) throw new Error('Export produced no data');
+    this.state.activity.push(
+      createActivityEntry(
+        { kind: 'user', id: 'user', displayName: 'You' },
+        'export_project',
+        `exported WAV (${result.byteLength} bytes, stub)`,
+      ),
+    );
+    return { ...result, data: result.data };
+  }
+
+  private assertExportAllowed(): void {
+    if (!this.license.canExport()) {
+      throw new Error('Export is locked after trial');
+    }
   }
 
   private assertAiAllowed(cmd: Command): void {

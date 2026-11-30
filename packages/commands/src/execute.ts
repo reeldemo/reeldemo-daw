@@ -201,6 +201,8 @@ function applyOne(project: Project, cmd: Command): string[] {
       created.push(...ids);
       return created;
     }
+    case 'export_project':
+      return created;
     default: {
       const _exhaustive: never = cmd;
       throw new Error(`Unknown command: ${(_exhaustive as Command).type}`);

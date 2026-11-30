@@ -196,6 +196,11 @@ const SCHEMAS: Record<CommandName, McpToolDef['inputSchema']> = {
     type: 'object',
     properties: { startBeat: { type: 'number' } },
   },
+  export_project: {
+    type: 'object',
+    properties: { format: { type: 'string', enum: ['wav'] } },
+    required: ['format'],
+  },
 };
 
 const DESCRIPTIONS: Record<CommandName, string> = {
@@ -221,6 +226,7 @@ const DESCRIPTIONS: Record<CommandName, string> = {
   stop_session_clip: 'Stop a playing session slot (or all on track).',
   stop_all_session: 'Stop every launched session clip.',
   record_session_to_arrangement: 'Record playing session clips to the arrangement.',
+  export_project: 'Export mixdown as WAV (trial gated; stub renderer in M1).',
 };
 
 export function listMcpToolDefs(): McpToolDef[] {
