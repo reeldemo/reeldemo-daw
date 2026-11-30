@@ -40,6 +40,11 @@ export function Shell() {
   }
 
   const project = session.project;
+  const playheadBeat =
+    session.playback?.isPlaying && session.playback.playbackSampleRate > 0
+      ? (session.playback.playheadFrame * project.tempo) /
+        (60 * session.playback.playbackSampleRate)
+      : null;
   const selectedClip: Clip | null =
     selectedClipId && project.clips[selectedClipId] ? project.clips[selectedClipId] : null;
 
@@ -128,6 +133,7 @@ export function Shell() {
               onDispatch={(cmd) => session.dispatch(cmd)}
               onMidiFileDrop={(file) => void session.importMidiFromFile(file)}
               onImportFiles={(files) => void session.importDroppedFiles(files)}
+              playheadBeat={playheadBeat}
             />
             <AiDiffPanel
               diff={session.pendingAiDiff}

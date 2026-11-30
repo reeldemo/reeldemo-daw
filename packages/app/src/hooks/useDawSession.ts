@@ -109,7 +109,8 @@ export function useDawSession() {
           ? 'AI is composing editable clips…'
           : 'Offline demo — composing deterministic sketch…',
       );
-      setAiJobMessage(`Generating… (${engineLabel})`);
+      const jobStartedAt = Date.now();
+      setAiJobMessage(`Generating… (${engineLabel}) · 0s`);
 
       const { jobId } = await bridge.runAiGeneration(prompt, {
         selectedClipId: undefined,
@@ -117,7 +118,9 @@ export function useDawSession() {
       setActiveJobId(jobId);
 
       const outcome = await waitForJob(bridge, jobId, (message, progress) => {
-        setAiJobMessage(message + (progress !== undefined ? ` (${Math.round(progress * 100)}%)` : ''));
+        const elapsedSec = Math.floor((Date.now() - jobStartedAt) / 1000);
+        const pct = progress !== undefined ? ` (${Math.round(progress * 100)}%)` : '';
+        setAiJobMessage(`${message}${pct} · ${elapsedSec}s`);
       });
 
       await refresh();

@@ -24,6 +24,7 @@ export function useRenderedPlayback(
   const [playheadFrame, setPlayheadFrame] = useState(0);
   const [engineAvailable, setEngineAvailable] = useState(bridge.isElectron);
   const [enginePlaybackLabel, setEnginePlaybackLabel] = useState<string | undefined>();
+  const [playbackSampleRate, setPlaybackSampleRate] = useState(44_100);
 
   const ensurePlayer = useCallback(() => {
     if (!playerRef.current) {
@@ -43,6 +44,7 @@ export function useRenderedPlayback(
       copy.set(new Int16Array(pcmBytes.buffer, pcmBytes.byteOffset, pcmBytes.byteLength / 2));
       const player = ensurePlayer();
       player.setLoop(loop);
+      setPlaybackSampleRate(result.sampleRate);
       await player.setBuffer({
         sampleRate: result.sampleRate,
         channels: result.channels,
@@ -167,5 +169,6 @@ export function useRenderedPlayback(
     toggleLoop,
     playAiDiffPreview,
     setEngineMode,
+    playbackSampleRate,
   };
 }

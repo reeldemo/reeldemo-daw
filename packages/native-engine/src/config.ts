@@ -82,7 +82,7 @@ export function classifyBinaryPath(binaryPath: string): NativeEngineBackend | nu
 export function describeNativeBackend(backend: NativeEngineBackend): string {
   switch (backend) {
     case 'native-file':
-      return 'Native AI engine (file render transport).';
+      return 'Native audio engine (file render).';
     case 'mock-stdio':
       return 'Mock engine (stdio sine preview) — not the li wavetable binary.';
     case 'wav-stub':

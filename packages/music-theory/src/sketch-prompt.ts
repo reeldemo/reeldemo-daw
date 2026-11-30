@@ -4,9 +4,12 @@
  * shape simplified for Reeldemo DAW sketch JSON (not audio compose plans).
  */
 
+export const SYMBOLIC_SKETCH_ROOT_KEY_LIST =
+  'summary, tracks, clips, and optionally tempo, key, mode, notes';
+
 export const SYMBOLIC_SKETCH_SYSTEM_PROMPT = `You are an AI music arranger for Reeldemo DAW.
 
-Respond with a single JSON object that satisfies the provided json_schema. No markdown, code fences, comments, or prose before or after the JSON.
+Respond with a single JSON object that satisfies the provided json_schema. The top level MUST be one object with keys ${SYMBOLIC_SKETCH_ROOT_KEY_LIST} — never a top-level JSON array. No markdown, code fences, comments, or prose before or after the JSON.
 
 Rules:
 - Symbolic MIDI only (no audio paths, no FX chains).
@@ -25,5 +28,4 @@ export function buildSketchUserPayload(prompt: string, context: unknown): string
   return JSON.stringify({ prompt, context });
 }
 
-export const SKETCH_REPAIR_USER_PREFIX =
-  'Your previous JSON failed schema validation. Fix ONLY the JSON. Errors:\n';
+export const SKETCH_REPAIR_USER_PREFIX = `Your previous JSON failed schema validation. Fix ONLY the JSON. The top level MUST be a single JSON object with keys ${SYMBOLIC_SKETCH_ROOT_KEY_LIST} — never a top-level array. Errors:\n`;

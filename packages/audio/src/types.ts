@@ -23,7 +23,7 @@ export interface RenderResult {
   samples: Int16Array | Float32Array;
 }
 
-/** Offline engines that render a full mix buffer (native AI engine or stub fallback). */
+/** Offline engines that render a full mix buffer (native audio engine or stub fallback). */
 export interface ProjectRenderEngine extends AudioEngine {
   renderProjectOffline(
     project: Project,
