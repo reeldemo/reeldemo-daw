@@ -8,7 +8,6 @@ export * from './normalize-sketch-json.js';
 export * from './sketch-content-validation.js';
 export * from './compact-sketch.js';
 export * from './sketch-request.js';
-export { runSketchProbe } from './probe-sketch.js';
 export * from './job-runner.js';
 export * from './env-config.js';
 export * from './minimax.js';
