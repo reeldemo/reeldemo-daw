@@ -15,6 +15,9 @@ import {
   aiDiffWithoutItems,
   applyDiffItemsToProject,
   computeAiDiff,
+  expandDiffItemIndices,
+  formatAppliedDiffActivityMessage,
+  formatDiscardedDiffActivityMessage,
   rejectAiDiff,
   type AiDiff,
 } from './ai-diff.js';
@@ -255,17 +258,18 @@ export function acceptPendingAiDiff(state: CommandBusState): Project | null {
 export function applyPendingAiDiffItems(state: CommandBusState, indices: number[]): Project | null {
   const diff = state.pendingAiDiff;
   if (!diff || indices.length === 0) return null;
+  const expanded = expandDiffItemIndices(diff, indices);
   const base = getProject(state);
   const next = applyDiffItemsToProject(base, diff, indices);
-  assignClipsToFirstFreeScene(next, collectAddedClipIds(diff, indices));
+  assignClipsToFirstFreeScene(next, collectAddedClipIds(diff, expanded));
   historyPush(state.history, next);
-  const remaining = aiDiffWithoutItems(diff, indices);
+  const remaining = aiDiffWithoutItems(diff, expanded);
   state.pendingAiDiff = remaining;
   state.activity.push(
     createActivityEntry(
       { kind: 'user', id: 'user', displayName: 'You' },
       'update_notes',
-      `applied ${indices.length} AI Diff item(s)`,
+      formatAppliedDiffActivityMessage(diff, expanded, indices),
     ),
   );
   return next;
@@ -274,13 +278,14 @@ export function applyPendingAiDiffItems(state: CommandBusState, indices: number[
 export function discardPendingAiDiffItems(state: CommandBusState, indices: number[]): Project | null {
   const diff = state.pendingAiDiff;
   if (!diff || indices.length === 0) return null;
-  const remaining = aiDiffWithoutItems(diff, indices);
+  const expanded = expandDiffItemIndices(diff, indices);
+  const remaining = aiDiffWithoutItems(diff, expanded);
   state.pendingAiDiff = remaining;
   state.activity.push(
     createActivityEntry(
       { kind: 'user', id: 'user', displayName: 'You' },
       'delete_notes',
-      `discarded ${indices.length} AI Diff item(s)`,
+      formatDiscardedDiffActivityMessage(diff, expanded, indices),
     ),
   );
   return getProject(state);

@@ -1,10 +1,7 @@
-import type { AiDiff, AiDiffItem } from '@reeldemo/commands';
+import { formatDiffItemLabel, type AiDiff, type AiDiffItem } from '@reeldemo/commands';
 import type { Project } from '@reeldemo/core';
 
-import {
-  formatAddedTrackLabel,
-  visibleDiffEntries,
-} from '../lib/ai-diff-display.js';
+import { visibleDiffEntries } from '../lib/ai-diff-display.js';
 
 export function AiDiffPanel({
   diff,
@@ -88,6 +85,7 @@ export function AiDiffPanel({
           Discard
         </button>
       </div>
+      {reviewMode ? <p className="ai-diff__review-hint muted">Apply or discard each change.</p> : null}
       <ul className="ai-diff__list">
         {visibleDiffEntries(diff).map(({ item, index }) => (
           <li key={`${item.entity}-${index}`}>
@@ -107,9 +105,6 @@ export function AiDiffPanel({
           </li>
         ))}
       </ul>
-      {reviewMode ? (
-        <p className="muted">Apply or discard each change individually over the command bus.</p>
-      ) : null}
     </section>
   );
 }
@@ -152,22 +147,10 @@ function DiffReviewRow({
 
 export function DiffLine({ item, staged }: { item: AiDiffItem; staged?: Project }) {
   const prefix = item.kind === 'added' ? '+' : item.kind === 'removed' ? '−' : '~';
-  if (staged && item.entity === 'track' && item.kind === 'added') {
-    return (
-      <span className={`diff-marker diff-marker--${item.kind}`}>
-        {prefix} {formatAddedTrackLabel(item, staged)}
-      </span>
-    );
-  }
-  const id =
-    item.entity === 'track'
-      ? item.trackId
-      : item.entity === 'clip'
-        ? item.clipId
-        : item.noteId;
+  const label = staged ? formatDiffItemLabel(item, staged) : 'change';
   return (
     <span className={`diff-marker diff-marker--${item.kind}`}>
-      {prefix} {item.entity} {id}
+      {prefix} {label}
     </span>
   );
 }

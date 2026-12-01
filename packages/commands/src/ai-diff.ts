@@ -210,13 +210,159 @@ export function mergeDiffItem(project: Project, item: AiDiffItem): void {
 }
 
 export function applyDiffItemsToProject(project: Project, diff: AiDiff, indices: number[]): Project {
+  const expanded = expandDiffItemIndices(diff, indices);
   const next = cloneProject(project);
-  const sorted = [...indices].sort((a, b) => a - b);
-  for (const index of sorted) {
+  for (const index of expanded) {
     const item = diff.items[index];
     if (item) mergeDiffItem(next, item);
   }
   return next;
+}
+
+export function addedTrackIds(items: AiDiffItem[]): Set<string> {
+  const ids: string[] = [];
+  for (const item of items) {
+    if (item.entity === 'track' && item.kind === 'added') ids.push(item.trackId);
+  }
+  return new Set(ids);
+}
+
+export function trackNoteStats(staged: Project, trackId: string): { clips: number; notes: number } {
+  const clips = Object.values(staged.clips).filter((c) => c.trackId === trackId);
+  const notes = clips.reduce((n, c) => (isMidiClip(c) ? n + c.notes.length : n), 0);
+  return { clips: clips.length, notes };
+}
+
+export function isDiffItemGroupedUnderNewTrack(
+  item: AiDiffItem,
+  items: AiDiffItem[],
+  staged: Project,
+): boolean {
+  if (item.kind !== 'added' || (item.entity !== 'clip' && item.entity !== 'note')) return false;
+  const newTracks = addedTrackIds(items);
+  if (item.entity === 'clip' && item.after) {
+    return newTracks.has(item.after.trackId);
+  }
+  if (item.entity === 'note') {
+    const clip = staged.clips[item.clipId];
+    return clip ? newTracks.has(clip.trackId) : false;
+  }
+  return false;
+}
+
+function isDiffItemOnTrack(item: AiDiffItem, trackId: string, staged: Project): boolean {
+  if (item.entity === 'track' && item.trackId === trackId) return true;
+  if (item.entity === 'clip') {
+    const tid = item.after?.trackId ?? item.before?.trackId;
+    return tid === trackId;
+  }
+  if (item.entity === 'note') {
+    const clip = staged.clips[item.clipId];
+    return clip?.trackId === trackId;
+  }
+  return false;
+}
+
+/** Indices for an added track row plus clips/notes grouped under that track in the diff UI. */
+export function childIndicesForAddedTrack(diff: AiDiff, trackIndex: number): number[] {
+  const item = diff.items[trackIndex];
+  if (!item || item.entity !== 'track' || item.kind !== 'added') {
+    return [trackIndex];
+  }
+  const trackId = item.trackId;
+  const indices = [trackIndex];
+  diff.items.forEach((other, j) => {
+    if (j === trackIndex) return;
+    if (!isDiffItemGroupedUnderNewTrack(other, diff.items, diff.stagedProject)) return;
+    if (isDiffItemOnTrack(other, trackId, diff.stagedProject)) indices.push(j);
+  });
+  return indices;
+}
+
+export function expandDiffItemIndices(diff: AiDiff, indices: number[]): number[] {
+  const expanded = new Set<number>();
+  for (const index of indices) {
+    for (const i of childIndicesForAddedTrack(diff, index)) expanded.add(i);
+  }
+  return [...expanded].sort((a, b) => a - b);
+}
+
+function clipDisplayName(staged: Project, clip: Clip | undefined): string {
+  if (!clip) return 'clip';
+  const name = clip.name?.trim();
+  if (name) return name;
+  const track = staged.tracks.find((t) => t.id === clip.trackId);
+  return track?.name?.trim() || 'clip';
+}
+
+export function formatAddedTrackSummary(item: AiDiffTrackItem, staged: Project): string {
+  const name = item.after?.name ?? 'track';
+  const { clips, notes } = trackNoteStats(staged, item.trackId);
+  return `${name} (${clips} clip${clips === 1 ? '' : 's'}, ${notes} note${notes === 1 ? '' : 's'})`;
+}
+
+/** Human-readable diff line text (no internal ids). */
+export function formatDiffItemLabel(item: AiDiffItem, staged: Project): string {
+  if (item.entity === 'track') {
+    const name = item.after?.name ?? item.before?.name ?? 'track';
+    if (item.kind === 'added' && item.after) {
+      return `track ${formatAddedTrackSummary(item, staged)}`;
+    }
+    return `track ${name}`;
+  }
+  if (item.entity === 'clip') {
+    const clip = item.after ?? item.before;
+    const label = clipDisplayName(staged, clip);
+    if (clip && isMidiClip(clip) && clip.notes.length > 0 && item.kind === 'added') {
+      return `clip ${label} (${clip.notes.length} notes)`;
+    }
+    return `clip ${label}`;
+  }
+  if (item.entity === 'note') {
+    const clip = staged.clips[item.clipId];
+    return `note on ${clipDisplayName(staged, clip)}`;
+  }
+  return 'change';
+}
+
+export function formatAppliedDiffActivityMessage(
+  diff: AiDiff,
+  expanded: number[],
+  requested: number[],
+): string {
+  if (requested.length === 1) {
+    const item = diff.items[requested[0]];
+    if (item?.entity === 'track' && item.kind === 'added' && item.after) {
+      const group = childIndicesForAddedTrack(diff, requested[0]);
+      if (group.every((i) => expanded.includes(i))) {
+        return `applied ${formatAddedTrackSummary(item, diff.stagedProject)}`;
+      }
+    }
+  }
+  if (expanded.length === 1) {
+    const item = diff.items[expanded[0]];
+    if (item?.entity === 'track' && item.kind === 'added' && item.after) {
+      return `applied ${formatAddedTrackSummary(item, diff.stagedProject)}`;
+    }
+  }
+  return `applied ${expanded.length} AI Diff item(s)`;
+}
+
+export function formatDiscardedDiffActivityMessage(
+  diff: AiDiff,
+  expanded: number[],
+  requested: number[],
+): string {
+  if (requested.length === 1) {
+    const item = diff.items[requested[0]];
+    if (item?.entity === 'track' && item.kind === 'added' && item.after) {
+      const group = childIndicesForAddedTrack(diff, requested[0]);
+      if (group.every((i) => expanded.includes(i))) {
+        return `discarded ${formatAddedTrackSummary(item, diff.stagedProject)}`;
+      }
+    }
+  }
+  return `discarded ${expanded.length} AI Diff item(s)`;
 }
 
 export function aiDiffWithoutItems(diff: AiDiff, removedIndices: number[]): AiDiff | null {
