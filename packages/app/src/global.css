@@ -488,6 +488,12 @@ select {
   flex-wrap: wrap;
 }
 
+.ai-diff__review-hint {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
 .ai-diff__list {
   list-style: none;
   margin: 0;

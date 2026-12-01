@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { WebAudioPreviewEngine } from '@reeldemo/audio';
-import type { ActivityEntry, AiDiff, BusConfig } from '@reeldemo/commands';
-import { buildAiDiffAudibleProject } from '@reeldemo/commands';
+import {
+  buildAiDiffAudibleProject,
+  expandDiffItemIndices,
+  formatAppliedDiffActivityMessage,
+  type ActivityEntry,
+  type AiDiff,
+  type BusConfig,
+} from '@reeldemo/commands';
 import { mixdownFilename, uint8ArrayToBase64, type Project } from '@reeldemo/core';
 
 import { base64ToUint8Array } from '@reeldemo/core';
@@ -156,11 +162,18 @@ export function useDawSession() {
 
   const applyAiDiffItems = useCallback(
     async (indices: number[]) => {
+      const prior = pendingAiDiff;
       await bridge.applyAiDiffItems(indices);
       await refresh();
-      setStatus(`Applied ${indices.length} AI Diff change(s).`);
+      if (prior) {
+        const expanded = expandDiffItemIndices(prior, indices);
+        const message = formatAppliedDiffActivityMessage(prior, expanded, indices);
+        setStatus(message.charAt(0).toUpperCase() + message.slice(1));
+      } else {
+        setStatus(`Applied ${indices.length} AI Diff change(s).`);
+      }
     },
-    [bridge, refresh],
+    [bridge, pendingAiDiff, refresh],
   );
 
   const discardAiDiffItems = useCallback(
