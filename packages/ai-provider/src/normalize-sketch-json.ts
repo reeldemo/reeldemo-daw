@@ -1,3 +1,9 @@
+import {
+  compactSketchToLegacyObject,
+  isCompactSketchPayload,
+  sanitizeHexColor,
+} from './compact-sketch.js';
+
 /** Top-level keys for symbolic sketch JSON (must match `sketchResultSchema`). */
 export const SYMBOLIC_SKETCH_ROOT_KEYS = [
   'summary',
@@ -70,7 +76,7 @@ function sanitizeTrack(track: Record<string, unknown>, trackId: string): Record<
   return {
     ...rest,
     id: trackId,
-    color: typeof rest.color === 'string' && rest.color.trim() ? rest.color : '#6b7280',
+    color: sanitizeHexColor(rest.color),
   };
 }
 
@@ -133,6 +139,10 @@ function clipFromTrackNotes(
 /** Lift `tracks[].clips[]` and track-level `notes[]` into top-level `clips`. */
 export function flattenNestedSketchPayload(data: unknown): unknown {
   if (!isRecord(data)) return data;
+
+  if (isCompactSketchPayload(data)) {
+    return flattenNestedSketchPayload(compactSketchToLegacyObject(data));
+  }
 
   const summary = readModelSummary(data);
   const tracksIn = Array.isArray(data.tracks) ? data.tracks : [];

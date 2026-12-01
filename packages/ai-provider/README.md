@@ -15,6 +15,15 @@ const client = new OpenAiCompatibleClient({
 
 API keys are read from `REELDEMO_AI_API_KEY` or a custom `ApiKeyProvider` implementation.
 
+- `REELDEMO_AI_MAX_TOKENS` defaults to **1024** — enough for the compact two-track × four-bar tuple sketch with headroom.
+- `REELDEMO_AI_RESPONSE_FORMAT` is `json_object` by default (`json_schema` or `none` to override).
+
+Probe a live model once (no endpoint printed):
+
+```bash
+pnpm --filter @reeldemo/ai-provider run probe -- "Add a warm bassline and a soft beat under the chords"
+```
+
 ## Targets
 
 - **reeldemo-cloud** — placeholder base URL (`cloud.reeldemo.example`); not live in M1.

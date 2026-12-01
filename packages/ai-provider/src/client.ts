@@ -65,18 +65,30 @@ export class OpenAiCompatibleClient {
     this.fetchImpl = options.fetch ?? fetch;
   }
 
+  getResponseFormat() {
+    return this.config.responseFormat;
+  }
+
+  getSketchTemperature() {
+    return this.config.sketchTemperature;
+  }
+
   async chatCompletion(
     request: ChatCompletionRequest,
     signal?: AbortSignal,
   ): Promise<ChatCompletionResponse> {
     const url = `${this.config.baseUrl.replace(/\/$/, '')}/chat/completions`;
     const headers = await this.buildHeaders();
+    const { response_format, ...rest } = request;
     const body: Record<string, unknown> = {
       model: this.config.model,
-      ...request,
+      ...rest,
       stream: false,
       max_tokens: this.config.maxTokens,
     };
+    if (response_format) {
+      body.response_format = response_format;
+    }
     if (this.config.reasoningEffort) {
       body.reasoning_effort = this.config.reasoningEffort;
     }

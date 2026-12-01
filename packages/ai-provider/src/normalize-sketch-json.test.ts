@@ -14,9 +14,10 @@ import { sketchResultSchema } from './sketch-schema.js';
 import { validateSketchMusicalContent } from './sketch-content-validation.js';
 
 const dir = dirname(fileURLToPath(import.meta.url));
-const fixture = JSON.parse(readFileSync(join(dir, 'test/fixtures/tribal-sketch.json'), 'utf8'));
+const fixtures = join(dir, '..', 'test', 'fixtures');
+const fixture = JSON.parse(readFileSync(join(fixtures, 'tribal-sketch.json'), 'utf8'));
 const nestedTracks = JSON.parse(
-  readFileSync(join(dir, 'test/fixtures/nested-tracks-sketch.json'), 'utf8'),
+  readFileSync(join(fixtures, 'nested-tracks-sketch.json'), 'utf8'),
 );
 
 describe('normalizeSymbolicSketchPayload', () => {

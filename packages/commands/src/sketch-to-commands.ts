@@ -14,6 +14,9 @@ export function buildSketchContextFromProject(
     extendFromBeat = endBeat;
   }
 
+  const bars = extras?.bars ?? 4;
+  const chordBars = extras?.chordBars ?? summarizeChordBarsFromProject(project, bars);
+
   return {
     projectName: project.name,
     tempo: project.tempo,
@@ -24,9 +27,33 @@ export function buildSketchContextFromProject(
       name: t.name,
       type: t.type,
     })),
-  extendFromBeat,
+    bars,
+    chordBars,
+    extendFromBeat,
     ...extras,
   };
+}
+
+function summarizeChordBarsFromProject(
+  project: import('@reeldemo/core').Project,
+  bars: number,
+): number[][] {
+  const beatsPerBar = 4;
+  const rows: number[][] = [];
+  for (let bar = 0; bar < bars; bar++) {
+    const pitches = new Set<number>();
+    for (const clip of Object.values(project.clips)) {
+      if (clip.kind !== 'midi') continue;
+      for (const note of clip.notes) {
+        const beat = note.startBeat;
+        if (beat >= bar * beatsPerBar && beat < (bar + 1) * beatsPerBar) {
+          pitches.add(note.pitch);
+        }
+      }
+    }
+    rows.push([...pitches].sort((a, b) => a - b));
+  }
+  return rows;
 }
 
 export function sketchToCommandBatch(sketch: SketchResult, actor: Actor, context?: SketchContext): Command[] {

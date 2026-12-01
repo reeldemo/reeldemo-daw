@@ -18,7 +18,13 @@ export interface AiProviderConfig {
   reasoningEffort?: string;
   /** Env var name for optional API key (defaults to `REELDEMO_AI_API_KEY`). */
   apiKeyEnvVar?: string;
+  /** OpenAI-compatible response_format mode (default json_object). */
+  responseFormat?: AiResponseFormatMode;
+  /** Sampling temperature for sketch completions (default 0.4). */
+  sketchTemperature?: number;
 }
+
+export type AiResponseFormatMode = 'json_schema' | 'json_object' | 'none';
 
 /** Placeholder Reeldemo cloud endpoint — not a live service in M1. */
 export const REELDEMO_CLOUD_PLACEHOLDER_BASE_URL =
@@ -49,10 +55,16 @@ export const EXAMPLE_LOCAL_COMPATIBLE_CONFIG: Omit<AiProviderConfig, 'model'> = 
   maxRetries: 2,
 };
 
-export const DEFAULT_AI_MAX_TOKENS = 768;
+/** Default fits compact 2-track × 4-bar tuples with headroom (override via REELDEMO_AI_MAX_TOKENS). */
+export const DEFAULT_AI_MAX_TOKENS = 1024;
+
+export const DEFAULT_SKETCH_TEMPERATURE = 0.4;
 
 export function resolveConfig(config: AiProviderConfig): Required<
-  Pick<AiProviderConfig, 'timeoutMs' | 'maxRetries' | 'apiKeyEnvVar' | 'maxTokens'>
+  Pick<
+    AiProviderConfig,
+    'timeoutMs' | 'maxRetries' | 'apiKeyEnvVar' | 'maxTokens' | 'responseFormat' | 'sketchTemperature'
+  >
 > &
   AiProviderConfig {
   return {
@@ -61,5 +73,13 @@ export function resolveConfig(config: AiProviderConfig): Required<
     maxRetries: config.maxRetries ?? 3,
     maxTokens: config.maxTokens ?? DEFAULT_AI_MAX_TOKENS,
     apiKeyEnvVar: config.apiKeyEnvVar ?? 'REELDEMO_AI_API_KEY',
+    responseFormat: config.responseFormat ?? 'json_object',
+    sketchTemperature: config.sketchTemperature ?? DEFAULT_SKETCH_TEMPERATURE,
   };
+}
+
+export function parseAiResponseFormatMode(raw: string | undefined): AiResponseFormatMode {
+  const v = raw?.trim().toLowerCase();
+  if (v === 'json_schema' || v === 'json_object' || v === 'none') return v;
+  return 'json_object';
 }

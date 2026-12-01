@@ -66,6 +66,10 @@ export const sketchContextSchema = z.object({
   selectionStartBeat: z.number().nonnegative().optional(),
   selectionEndBeat: z.number().nonnegative().optional(),
   extendFromBeat: z.number().nonnegative().optional(),
+  /** Arrangement length in bars for compact generation context. */
+  bars: z.number().int().positive().optional(),
+  /** Per-bar chord tones (MIDI pitches) for compact generation context. */
+  chordBars: z.array(z.array(z.number().int().min(0).max(127))).optional(),
 });
 
 export type SketchContext = z.infer<typeof sketchContextSchema>;
